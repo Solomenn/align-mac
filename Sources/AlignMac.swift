@@ -824,12 +824,34 @@ final class Zones {
 // MARK: - 面板里的零件
 
 @MainActor var icons: [String: NSImage] = [:]
-@MainActor func icon(_ bundle: String) -> NSImage {
+@MainActor var iconsAsked: Set<String> = []
+
+// 程序 bundle 的图标。还没取过 → 先返回 nil，在后台向系统要，要到了再把 AlignMac 的窗口重画一遍
+//   不能直接等：系统管图标的服务卡死时，等它会让整个 AlignMac 跟着卡住
+@MainActor func icon(_ bundle: String) -> NSImage? {
     if let i = icons[bundle] { return i }
-    let i = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map { NSWorkspace.shared.icon(forFile: $0.path) }
-        ?? NSWorkspace.shared.icon(for: .applicationBundle)
-    icons[bundle] = i
-    return i
+    guard iconsAsked.insert(bundle).inserted else { return nil }
+    DispatchQueue.global(qos: .userInitiated).async {
+        let i = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map { NSWorkspace.shared.icon(forFile: $0.path) }
+            ?? NSWorkspace.shared.icon(for: .applicationBundle)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                icons[bundle] = i
+                func redraw(_ v: NSView) { v.needsDisplay = true; v.subviews.forEach(redraw) }
+                NSApp.windows.compactMap { $0.contentView }.forEach(redraw)
+            }
+        }
+    }
+    return nil
+}
+
+// 画一个程序的图标
+@MainActor
+final class AppIcon: NSView {
+    private let bundle: String
+    init(_ b: String, frame: NSRect) { bundle = b; super.init(frame: frame) }
+    required init?(coder: NSCoder) { fatalError() }
+    override func draw(_ dirtyRect: NSRect) { icon(bundle)?.draw(in: bounds) }
 }
 
 // 能点的方块：鼠标移上去变亮，点一下执行 onClick
@@ -1051,7 +1073,7 @@ final class CardView: Tile, NSTextFieldDelegate {
             p.lineWidth = 0.8
             p.stroke()
             let d = min(18, r.width * 0.7, r.height * 0.7)
-            icon(w.bundle).draw(in: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), from: .zero, operation: .sourceOver,
+            icon(w.bundle)?.draw(in: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), from: .zero, operation: .sourceOver,
                                 fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
             NSGraphicsContext.restoreGraphicsState()
         }
@@ -1284,9 +1306,7 @@ final class Panel: NSPanel {
         let app = current()
         let gearY = y
         if let app, focused != nil || !asked {
-            let i = NSImageView(frame: NSRect(x: pad, y: y + 1, width: 20, height: 20))
-            i.image = app.icon
-            content.addSubview(i)
+            content.addSubview(AppIcon(app.bundleIdentifier ?? "", frame: NSRect(x: pad, y: y + 1, width: 20, height: 20)))
             let t = NSTextField(labelWithString: focused.flatMap { $0.title.isEmpty ? nil : $0.title } ?? app.localizedName ?? "")
             titleLabel = t
             t.font = .systemFont(ofSize: 12)
