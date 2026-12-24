@@ -1,0 +1,1418 @@
+++ dirname ci/walk.sh
++ cd ci/..
++ S=/Users/runner/work/align-mac/align-mac/shots
++ B=/Users/runner/work/align-mac/align-mac/build
++ PATH=/opt/homebrew/opt/rustup/bin:/opt/homebrew/lib/ruby/gems/3.4.0/bin:/opt/homebrew/opt/ruby@3.4/bin:/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/runner/.cargo/bin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/Users/runner/.yarn/bin:/Users/runner/Library/Android/sdk/tools:/Users/runner/Library/Android/sdk/platform-tools:/Library/Frameworks/Python.framework/Versions/Current/bin:/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/.dotnet/tools:/usr/sbin
++ J='/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ :
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Alpha.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Beta.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Gamma.app
++ sleep 1.5
++ sleep 2
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
+2026-12-24 17:06:12.967 defaults[1893:9779] 
+Domain (com.solomenn.alignmac) not found.
+Defaults have not been changed.
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ arrange
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 0 40 500 400
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 520 40 480 260
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 520 310 480 330
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 60 120 700 500
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
++ W='Alpha1 0 40 500 400
+Alpha2 520 40 480 260
+Beta 520 310 480 330
+Gamma 60 120 700 500'
++ say '== A ÂèåÂáªÂä†Âè∑'
++ echo '== A ÂèåÂáªÂä†Âè∑'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ /Users/runner/work/align-mac/align-mac/build/Mouse dclick 483 365
++ sleep 1
+++ names
+++ python3 -c '
+import json;print('\'','\''.join(l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\''))))'
++ say 'ÂèåÂáªÂä†Âè∑ÂêéÊúâÔºöÂ∏ÉÂ±Ä 1,Â∏ÉÂ±Ä 2'
++ echo 'ÂèåÂáªÂä†Âè∑ÂêéÊúâÔºöÂ∏ÉÂ±Ä 1,Â∏ÉÂ±Ä 2'
++ shot $'A1-Â\217\214Â\207ªÂ\212†Â\217∑'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/A1-Â\217\214Â\207ªÂ\212†Â\217∑.png'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ say '== B ÂèåÂáªÂà†Èô§'
++ echo '== B ÂèåÂáªÂà†Èô§'
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for n in $'Á\224≤' $'‰π\231' $'‰∏\231' $'‰∏\201'
++ save $'Á\224≤'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'Á\224≤'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for n in $'Á\224≤' $'‰π\231' $'‰∏\231' $'‰∏\201'
++ save $'‰π\231'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'‰π\231'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for n in $'Á\224≤' $'‰π\231' $'‰∏\231' $'‰∏\201'
++ save $'‰∏\231'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'‰∏\231'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for n in $'Á\224≤' $'‰π\231' $'‰∏\231' $'‰∏\201'
++ save $'‰∏\201'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 310' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 310'
++ '[' '483 310' = none ']'
++ break
++ '[' '483 310' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 310
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'‰∏\201'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 310' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ PT=($(find_ "ÊÅ¢Â§ç Áî≤"))
+++ find_ 'ÊÅ¢Â§ç Áî≤'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç Áî≤'
++ hover 'ÊÅ¢Â§ç Áî≤'
+++ find_ 'ÊÅ¢Â§ç Áî≤'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç Áî≤'
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 310
++ sleep 0.4
++ rec 3 $'B-Â\217\214Â\207ªÂ\210†È\231§'
++ sleep 1.2
++ screencapture -x -v -V 3 $'/Users/runner/work/align-mac/align-mac/shots/B-Â\217\214Â\207ªÂ\210†È\231§.mov'
++ /Users/runner/work/align-mac/align-mac/build/Mouse dclick 646 350
++ wait
+++ names
+++ python3 -c '
+import json;print('\'','\''.join(l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\''))))'
++ say $'Â\216\237Ê\235•Ê\234\211Á\224≤‰π\231‰∏\231‰∏\201Ôº\214Â\217\214Â\207ªÁ\224≤Á\232\204Â\210†È\231§Â\220\216Â\211©Ôº\232‰∏\231,‰∏\201'
++ echo $'Â\216\237Ê\235•Ê\234\211Á\224≤‰π\231‰∏\231‰∏\201Ôº\214Â\217\214Â\207ªÁ\224≤Á\232\204Â\210†È\231§Â\220\216Â\211©Ôº\232‰∏\231,‰∏\201'
++ shot $'B1-Â\217\214Â\207ªÂ\210†È\231§'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/B1-Â\217\214Â\207ªÂ\210†È\231§.png'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ say '== C ÂèåÂáªÂ∏ÉÂ±Ä'
++ echo '== C ÂèåÂáªÂ∏ÉÂ±Ä'
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ save $'Â\206\231‰ª£Á†\201'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'Â\206\231‰ª£Á†\201'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ mess
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 300 200 350 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 10 300 700 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 600 200
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 200 90 760 520
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ sleep 0.5
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÊÅ¢Â§çÂâçÔºöGamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;Beta 100 60 600 200;'
++ echo 'ÊÅ¢Â§çÂâçÔºöGamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;Beta 100 60 600 200;'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ say 'ÁÇπÂú® 600 365'
++ echo 'ÁÇπÂú® 600 365'
++ /Users/runner/work/align-mac/align-mac/build/Mouse dclick 600 365
++ sleep 3
+++ echo 'Alpha1 0 40 500 400
+Alpha2 520 40 480 260
+Beta 520 310 480 330
+Gamma 60 120 700 500'
+++ tr '\n' ';'
++ say 'ÊÉ≥Ë¶ÅÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ echo 'ÊÉ≥Ë¶ÅÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÂèåÂáªÂêéÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ echo 'ÂèåÂáªÂêéÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ shot $'C1-Â\217\214Â\207ªÂ∏\203Â±\200Â\220\216'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/C1-Â\217\214Â\207ªÂ∏\203Â±\200Â\220\216.png'
++ mess
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 300 200 350 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 10 300 700 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 600 200
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 200 90 760 520
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ sleep 3
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÂçïÂáªÂêéÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ echo 'ÂçïÂáªÂêéÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ say '== D Êí§ÈîÄÊÅ¢Â§çÂêé fn Áî®Âì™‰∏™Â∏ÉÂ±Ä'
++ echo '== D Êí§ÈîÄÊÅ¢Â§çÂêé fn Áî®Âì™‰∏™Â∏ÉÂ±Ä'
++ mess
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 300 200 350 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 10 300 700 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 600 200
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 200 90 760 520
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ save $'Á\234\213ËÆ∫Ê\226\207'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'Á\234\213ËÆ∫Ê\226\207'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
+++ cur
++++ defaults read com.solomenn.alignmac currentLayout
+++ ID=5BE6DEF0-460A-4825-B36E-FFACE891572A
+++ python3 -c '
+import json;print(next((l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\'')) if l['\''id'\'']=='\''5BE6DEF0-460A-4825-B36E-FFACE891572A'\''),'\''?'\''))'
++ say $'‰ø\235Â\255\230Á\234\213ËÆ∫Ê\226\207Â\220\216Ôº\214ÂΩ\223Â\211\215Â∏\203Â±\200Ôº\232Á\234\213ËÆ∫Ê\226\207'
++ echo $'‰ø\235Â\255\230Á\234\213ËÆ∫Ê\226\207Â\220\216Ôº\214ÂΩ\223Â\211\215Â∏\203Â±\200Ôº\232Á\234\213ËÆ∫Ê\226\207'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ sleep 3
+++ cur
++++ defaults read com.solomenn.alignmac currentLayout
+++ ID=5A914F3C-F250-4A97-B063-EC562AD73DB1
+++ python3 -c '
+import json;print(next((l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\'')) if l['\''id'\'']=='\''5A914F3C-F250-4A97-B063-EC562AD73DB1'\''),'\''?'\''))'
++ say $'Ê\201¢Â§\215Â\206\231‰ª£Á†\201Â\220\216Ôº\232Â\206\231‰ª£Á†\201'
++ echo $'Ê\201¢Â§\215Â\206\231‰ª£Á†\201Â\220\216Ôº\232Â\206\231‰ª£Á†\201'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ /Users/runner/work/align-mac/align-mac/build/Mouse cmd 6 0
++ sleep 3
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say '‚åòZ ÂêéÁ™óÂè£ÔºöGamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;Beta 100 60 600 200;'
++ echo '‚åòZ ÂêéÁ™óÂè£ÔºöGamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;Beta 100 60 600 200;'
+++ cur
++++ defaults read com.solomenn.alignmac currentLayout
+++ ID=5A914F3C-F250-4A97-B063-EC562AD73DB1
+++ python3 -c '
+import json;print(next((l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\'')) if l['\''id'\'']=='\''5A914F3C-F250-4A97-B063-EC562AD73DB1'\''),'\''?'\''))'
++ say '‚åòZ ÂêéÂΩìÂâçÂ∏ÉÂ±ÄÔºöÂÜô‰ª£Á†Å'
++ echo '‚åòZ ÂêéÂΩìÂâçÂ∏ÉÂ±ÄÔºöÂÜô‰ª£Á†Å'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ shot $'D1-Ê\222§È\224\200Ê\201¢Â§\215Â\220\216Á\232\204È\235¢Ê\235ø'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/D1-Ê\222§È\224\200Ê\201¢Â§\215Â\220\216Á\232\204È\235¢Ê\235ø.png'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ say '== E ÊúâÊúÄÂ∞èÂ∞∫ÂØ∏ÁöÑÁ™óÂè£ÊãñËøõÂè≥ËæπÁöÑÊ°Ü'
++ echo '== E ÊúâÊúÄÂ∞èÂ∞∫ÂØ∏ÁöÑÁ™óÂè£ÊãñËøõÂè≥ËæπÁöÑÊ°Ü'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ sleep 3
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 40 100 760 520
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse glide 400 114 760 500
++ sleep 1.5
++ shot $'E1-Ê\213\226Ëø\233Â\217≥‰∏\213Á\232\204Ê°\206Ëø\230Ê\214\211Á\235\200fn'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/E1-Ê\213\226Ëø\233Â\217≥‰∏\213Á\232\204Ê°\206Ëø\230Ê\214\211Á\235\200fn.png'
++ /Users/runner/work/align-mac/align-mac/build/Mouse fnup 0 0
++ sleep 0.5
+++ at Gamma
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Gamma
++ say 'ÊãñËøõ 520 310 480 330 Ëøô‰∏™Ê°ÜÂêéÔºöGamma 520 310 700 500ÔºõÂ±èÂπïÂÆΩ 1024'
++ echo 'ÊãñËøõ 520 310 480 330 Ëøô‰∏™Ê°ÜÂêéÔºöGamma 520 310 700 500ÔºõÂ±èÂπïÂÆΩ 1024'
++ shot $'E2-Ê\235æÊ\211\213Â\220\216'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/E2-Ê\235æÊ\211\213Â\220\216.png'
++ say '== F Èº†Ê†áÂíå fn ‰∏ÄËµ∑ÊùæÂºÄÔºå6 Ê¨°'
++ echo '== F Èº†Ê†áÂíå fn ‰∏ÄËµ∑ÊùæÂºÄÔºå6 Ê¨°'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 1 Ê¨°ÔºöBeta 0 40 500 400'
++ echo 'Á¨¨ 1 Ê¨°ÔºöBeta 0 40 500 400'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 2 Ê¨°ÔºöBeta 0 40 500 400'
++ echo 'Á¨¨ 2 Ê¨°ÔºöBeta 0 40 500 400'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 3 Ê¨°ÔºöBeta 150 286 300 220'
++ echo 'Á¨¨ 3 Ê¨°ÔºöBeta 150 286 300 220'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 4 Ê¨°ÔºöBeta 150 286 300 220'
++ echo 'Á¨¨ 4 Ê¨°ÔºöBeta 150 286 300 220'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 5 Ê¨°ÔºöBeta 0 40 500 400'
++ echo 'Á¨¨ 5 Ê¨°ÔºöBeta 0 40 500 400'
++ for i in 1 2 3 4 5 6
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 300 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse fndown 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse glidefn 250 74 300 300
++ sleep 1.2
+++ at Beta
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ grep Beta
++ say 'Á¨¨ 6 Ê¨°ÔºöBeta 150 286 300 220'
++ echo 'Á¨¨ 6 Ê¨°ÔºöBeta 150 286 300 220'
++ say '== G ÂæàÂ§öÂ∏ÉÂ±Ä'
++ echo '== G ÂæàÂ§öÂ∏ÉÂ±Ä'
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ arrange
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 0 40 500 400
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 520 40 480 260
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 520 310 480 330
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 60 120 700 500
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 1 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 2 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 3 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 310' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 310'
++ '[' '483 310' = none ']'
++ break
++ '[' '483 310' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 310
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 4 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 310' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 310'
++ '[' '483 310' = none ']'
++ break
++ '[' '483 310' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 310
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 5 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 310' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 310'
++ '[' '483 310' = none ']'
++ break
++ '[' '483 310' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 310
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 6 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 255' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 255'
++ '[' '483 255' = none ']'
++ break
++ '[' '483 255' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 255
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 7 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 255' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 255'
++ '[' '483 255' = none ']'
++ break
++ '[' '483 255' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 255
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 8 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 255' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 255'
++ '[' '483 255' = none ']'
++ break
++ '[' '483 255' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 255
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 9 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 233' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 233'
++ '[' '483 233' = none ']'
++ break
++ '[' '483 233' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 233
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 10 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 233' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 233'
++ '[' '483 233' = none ']'
++ break
++ '[' '483 233' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 233
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 11 = 12 ']'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ for i in 1 2 3 4 5 6 7 8 9 10 11 12
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 233' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 233'
++ '[' '483 233' = none ']'
++ break
++ '[' '483 233' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 233
++ sleep 0.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ '[' 12 = 12 ']'
++ shot $'G1-Â\255\230ÂÆ\214Á¨¨12‰∏™'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/G1-Â\255\230ÂÆ\214Á¨¨12‰∏™.png'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 233' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ shot $'G2-Â\206\215Ê\211\223Âº\200'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/G2-Â\206\215Ê\211\223Âº\200.png'
++ /Users/runner/work/align-mac/align-mac/build/Mouse scroll 600 420 -20
++ sleep 1
++ shot $'G3-Êª\232Â\210∞Â∫\225'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/G3-Êª\232Â\210∞Â∫\225.png'
++ P=($(find_ "ÊÅ¢Â§ç Â∏ÉÂ±Ä 9"))
+++ find_ 'ÊÅ¢Â§ç Â∏ÉÂ±Ä 9'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç Â∏ÉÂ±Ä 9'
++ say 'Â∏ÉÂ±Ä 9 Âú® 483 387'
++ echo 'Â∏ÉÂ±Ä 9 Âú® 483 387'
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 483 387
++ sleep 0.6
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 529 427
++ sleep 1
++ shot $'G4-Â\210†Ê\216\211Â∏\203Â±\2009‰ª•Â\220\216'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/G4-Â\210†Ê\216\211Â∏\203Â±\2009‰ª•Â\220\216.png'
+++ names
+++ python3 -c '
+import json;print('\'','\''.join(l['\''name'\''] for l in json.load(open('\''/Users/runner/Library/Application Support/AlignMac/layouts.json'\''))))'
++ say 'Ââ©ÔºöÂ∏ÉÂ±Ä 1,Â∏ÉÂ±Ä 2,Â∏ÉÂ±Ä 3,Â∏ÉÂ±Ä 4,Â∏ÉÂ±Ä 5,Â∏ÉÂ±Ä 6,Â∏ÉÂ±Ä 7,Â∏ÉÂ±Ä 8,Â∏ÉÂ±Ä 10,Â∏ÉÂ±Ä 11,Â∏ÉÂ±Ä 12'
++ echo 'Ââ©ÔºöÂ∏ÉÂ±Ä 1,Â∏ÉÂ±Ä 2,Â∏ÉÂ±Ä 3,Â∏ÉÂ±Ä 4,Â∏ÉÂ±Ä 5,Â∏ÉÂ±Ä 6,Â∏ÉÂ±Ä 7,Â∏ÉÂ±Ä 8,Â∏ÉÂ±Ä 10,Â∏ÉÂ±Ä 11,Â∏ÉÂ±Ä 12'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ say '== H Á®ãÂ∫èÈáçÂºÄËøá‰ª•ÂêéÊÅ¢Â§çÔºåÊúâÊ≤°ÊúâÂΩ±Â≠ê'
++ echo '== H Á®ãÂ∫èÈáçÂºÄËøá‰ª•ÂêéÊÅ¢Â§çÔºåÊúâÊ≤°ÊúâÂΩ±Â≠ê'
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ arrange
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 0 40 500 400
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 520 40 480 260
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 520 310 480 330
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 60 120 700 500
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ save $'Â\206\231‰ª£Á†\201'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'Â\206\231‰ª£Á†\201'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ mess
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 300 200 350 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 10 300 700 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 600 200
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 200 90 760 520
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ rec 4 $'H1-Ê≤°È\207\215Âº\200'
++ sleep 1.2
++ screencapture -x -v -V 4 $'/Users/runner/work/align-mac/align-mac/shots/H1-Ê≤°È\207\215Âº\200.mov'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ wait
++ for a in Alpha Beta Gamma
++ pkill -x Alpha
++ for a in Alpha Beta Gamma
++ pkill -x Beta
++ for a in Alpha Beta Gamma
++ pkill -x Gamma
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Alpha.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Beta.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Gamma.app
++ sleep 1.5
++ sleep 2
++ mess
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 300 200 350 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 10 300 700 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 100 60 600 200
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 200 90 760 520
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.4
++ for w in '"Alpha 1"' Beta '"Alpha 2"' Gamma
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.4
++ rec 4 $'H2-È\207\215Âº\200Ëø\207'
++ sleep 1.2
++ screencapture -x -v -V 4 $'/Users/runner/work/align-mac/align-mac/shots/H2-È\207\215Âº\200Ëø\207.mov'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂÜô‰ª£Á†Å'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ wait
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÈáçÂºÄËøá‰ª•ÂêéÊÅ¢Â§çÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ echo 'ÈáçÂºÄËøá‰ª•ÂêéÊÅ¢Â§çÔºöAlpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;'
++ say '== I ËÆøËææÂú®ÊúÄÂâç„ÄÅÊ≤°ÊúâÁ™óÂè£Êó∂ÊâìÂºÄÈù¢Êùø'
++ echo '== I ËÆøËææÂú®ÊúÄÂâç„ÄÅÊ≤°ÊúâÁ™óÂè£Êó∂ÊâìÂºÄÈù¢Êùø'
++ for a in Alpha Beta Gamma
++ pkill -x Alpha
++ for a in Alpha Beta Gamma
++ pkill -x Beta
++ for a in Alpha Beta Gamma
++ pkill -x Gamma
++ sleep 1
++ osascript -e 'tell app "Finder" to close every window' -e 'tell app "Finder" to activate'
++ sleep 1
++ rec 3 $'I-Ê≤°Ê\234\211Á™\227Â\217£'
++ sleep 1.2
++ screencapture -x -v -V 3 $'/Users/runner/work/align-mac/align-mac/shots/I-Ê≤°Ê\234\211Á™\227Â\217£.mov'
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ wait
++ shot $'I1-Ê≤°Ê\234\211Á™\227Â\217£Á\232\204È\235¢Ê\235ø'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/I1-Ê≤°Ê\234\211Á™\227Â\217£Á\232\204È\235¢Ê\235ø.png'
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ say '== J WindowTabs ÁöÑÁªÑ'
++ echo '== J WindowTabs ÁöÑÁªÑ'
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Alpha.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Beta.app
++ sleep 1.5
++ for a in Alpha Beta Gamma
++ open /Users/runner/work/align-mac/align-mac/build/Gamma.app
++ sleep 1.5
++ sleep 1
++ fresh
++ pkill -x AlignMac
++ sleep 1
++ rm -f '/Users/runner/Library/Application Support/AlignMac/layouts.json'
++ defaults delete com.solomenn.alignmac
++ open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app
++ sleep 2.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ defaults delete com.solomenn.windowtabs
+2026-12-24 17:10:08.151 defaults[8211:28113] 
+Domain (com.solomenn.windowtabs) not found.
+Defaults have not been changed.
++ open /Applications/WindowTabs.app
++ sleep 5
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 1' 0 100 480 350
++ /Users/runner/work/align-mac/align-mac/build/Ctl set 'Alpha 2' 520 70 480 220
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Beta 520 350 480 300
++ /Users/runner/work/align-mac/align-mac/build/Ctl set Gamma 60 130 700 500
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 0.5
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 2'
++ sleep 0.5
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Beta
++ sleep 0.5
++ for w in Gamma '"Alpha 2"' Beta '"Alpha 1"'
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise 'Alpha 1'
++ sleep 0.5
++ sleep 1.5
++ /Users/runner/work/align-mac/align-mac/build/Mouse glide 600 337 100 87
++ sleep 2
++ shot $'J0-Â\220\210Áª\204'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/J0-Â\220\210Áª\204.png'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
++ W='Beta 230 216 420 332
+Alpha1 230 216 420 332
+Alpha2 520 70 480 220
+Gamma 60 130 700 500'
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÂêàÁªÑÂêéÔºöBeta 230 216 420 332;Alpha1 230 216 420 332;Alpha2 520 70 480 220;Gamma 60 130 700 500;'
++ echo 'ÂêàÁªÑÂêéÔºöBeta 230 216 420 332;Alpha1 230 216 420 332;Alpha2 520 70 480 220;Gamma 60 130 700 500;'
++ save $'Â\210\206Áª\204'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++ P='483 365'
++ '[' '483 365' = none ']'
++ break
++ '[' '483 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 483 365
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse type $'Â\210\206Áª\204'
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 36 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click $'Â\217≥‰∏\213Ëß\222'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ $'Â\217≥‰∏\213Ëß\222'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'Â\217≥‰∏\213Ëß\222'
++ P='750 479'
++ '[' '750 479' = none ']'
++ break
++ '[' '750 479' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 750 479
++ sleep 1.5
++ esc
++ /Users/runner/work/align-mac/align-mac/build/Mouse key 53 0 0
++ sleep 0.4
++ /Users/runner/work/align-mac/align-mac/build/Ctl raise Gamma
++ sleep 1
+++ all
+++ tr '\n' ';'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
++ say 'Êå™Ëµ∞ÂêéÔºöGamma 60 130 700 500;Beta 512 371 512 339;Alpha1 512 371 512 339;Alpha2 520 70 480 220;'
++ echo 'Êå™Ëµ∞ÂêéÔºöGamma 60 130 700 500;Beta 512 371 512 339;Alpha1 512 371 512 339;Alpha2 520 70 480 220;'
++ rec 5 $'J1-Ê\201¢Â§\215Áª\204'
++ sleep 1.2
++ screencapture -x -v -V 5 $'/Users/runner/work/align-mac/align-mac/shots/J1-Ê\201¢Â§\215Áª\204.mov'
++ panel
++ /Users/runner/work/align-mac/align-mac/build/Mouse hover 600 420
++ /Users/runner/work/align-mac/align-mac/build/Mouse chord 37 0
++ for _ in 1 2 3 4 5 6 7 8
++ sleep 0.5
+++ opened
++++ find_ $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
++++ /Users/runner/work/align-mac/align-mac/build/Ctl find $'‰ø\235Â\255\230ÂΩ\223Â\211\215Â∏\203Â±\200'
+++ '[' '483 365' = none ']'
+++ echo yes
++ '[' yes = yes ']'
++ break
++ sleep 0.3
++ click 'ÊÅ¢Â§ç ÂàÜÁªÑ'
++ for _ in 1 2 3 4 5 6 7 8 9 10
+++ find_ 'ÊÅ¢Â§ç ÂàÜÁªÑ'
+++ /Users/runner/work/align-mac/align-mac/build/Ctl find 'ÊÅ¢Â§ç ÂàÜÁªÑ'
++ P='600 365'
++ '[' '600 365' = none ']'
++ break
++ '[' '600 365' = none ']'
++ /Users/runner/work/align-mac/align-mac/build/Mouse click 600 365
++ wait
+++ all
+++ /Users/runner/work/align-mac/align-mac/build/Ctl list
+++ tr '\n' ';'
++ say 'ÊÅ¢Â§çÂêéÔºöBeta 230 216 420 332;Alpha1 230 216 420 332;Alpha2 520 70 480 220;Gamma 60 130 700 500;'
++ echo 'ÊÅ¢Â§çÂêéÔºöBeta 230 216 420 332;Alpha1 230 216 420 332;Alpha2 520 70 480 220;Gamma 60 130 700 500;'
++ shot $'J2-Ê\201¢Â§\215Áª\204‰ª•Â\220\216'
++ screencapture -x $'/Users/runner/work/align-mac/align-mac/shots/J2-Ê\201¢Â§\215Áª\204‰ª•Â\220\216.png'
++ cp /Users/runner/Library/Logs/AlignMac.log /Users/runner/work/align-mac/align-mac/shots/
++ pkill -x WindowTabs
++ say $'Â\205±Ëµ∞ÂÆ\214'
++ echo $'Â\205±Ëµ∞ÂÆ\214'

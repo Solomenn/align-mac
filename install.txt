@@ -1,0 +1,4 @@
+第一次运行：生成签名证书
+/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.ksdyInekHy/unzipped/AlignMac.app: replacing existing signature
+签名要求：designated => identifier "com.solomenn.alignmac" and certificate leaf = H"266c229e3adbbd80795618f1b29d77713ef5b5b2"
+装好了：/Applications/AlignMac.app

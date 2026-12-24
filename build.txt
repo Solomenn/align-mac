@@ -1,0 +1,5 @@
+build/AlignMac.app: replacing existing signature
+build/Alpha.app: replacing existing signature
+build/Beta.app: replacing existing signature
+build/Gamma.app: replacing existing signature
+build/Delta.app: replacing existing signature
