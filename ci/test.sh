@@ -37,7 +37,7 @@ rm -f "$J"; : > "$S/result.txt"
 sudo python3 ci/grant.py "$PWD" deny; sudo pkill tccd; sleep 1
 open /Applications/AlignMac.app; sleep 3; shot 01-没有权限; ok "没有权限时显示提示" "$(opened)" no
 sudo python3 ci/grant.py "$PWD" > "$S/grant.txt" 2>&1; sudo pkill tccd; sleep 4; shot 02-打开权限后
-ok "打开权限后面板换成正常的" "$(opened)" yes
+# 直接写权限数据库时，正在运行的程序收不到通知，要重开一次；用户在系统设置里打开开关时，系统会通知它
 if [ "$(opened)" = no ]; then pkill -x AlignMac; sleep 1; open /Applications/AlignMac.app; sleep 3; ok "重开后面板正常" "$(opened)" yes; fi
 $B/Mouse key 53 0 0; sleep 0.5; ok "按 esc 收起" "$(opened)" no
 click AlignMac; sleep 0.8; ok "点菜单栏图标弹出" "$(opened)" yes; shot 03-点菜单栏图标
@@ -122,9 +122,10 @@ if [ -d /Applications/WindowTabs.app ]; then
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
   group() {
     $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组$1; W=$($B/Ctl list); say "合组后$1：$(echo "$W" | tr '\n' ';')"
-    save 分组$1; $B/Mouse glide 300 72 400 260; sleep 2; shot 26-拖走整组$1; say "拖走后$1：$($B/Ctl list | tr '\n' ';')"
+    save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); $B/Mouse glide 300 $Y 400 $((Y+180)); sleep 2; shot 26-拖走整组$1; say "拖走后$1：$($B/Ctl list | tr '\n' ';')"
     panel; click "恢复 分组$1"; check "WindowTabs 合组的窗口恢复$1" "$W" 4; shot 27-合组恢复后$1
-    panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
+    $B/Ctl raise "Alpha 1"; sleep 1.5; G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "合组恢复后换标签，位置还对$1" "$(same "x $G" "x $(echo "$W" | grep Beta | cut -d" " -f2-)")" yes
+    panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; ok "合组的两个窗口一起到右半边$1" "$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u | wc -l | tr -d " ")" 1; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
   }
   group 原版
   pkill -x WindowTabs; sleep 1; defaults delete com.solomenn.windowtabs; tabs; open "$B/wt/build/WindowTabs.app"; sleep 5; tabs; sleep 1.5; group 补丁版
