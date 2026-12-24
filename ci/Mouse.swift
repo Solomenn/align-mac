@@ -123,11 +123,11 @@ enum Main {
             CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)?.post(tap: .cghidEventTap)
             usleep(50_000)
             CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)?.post(tap: .cghidEventTap)
-        case "cmd", "cmdshift":     // 按住 ⌘（cmdshift：⌘⇧）再按键码 a[2] 那个键
+        case "cmd", "cmdshift", "cmdcaps":     // 按住 ⌘（cmdshift：⌘⇧）再按键码 a[2] 那个键
             let code = CGKeyCode(a[2])!
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-                e?.flags = a[1] == "cmd" ? .maskCommand : [.maskCommand, .maskShift]
+                e?.flags = a[1] == "cmd" ? .maskCommand : a[1] == "cmdcaps" ? [.maskCommand, .maskAlphaShift] : [.maskCommand, .maskShift]
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }

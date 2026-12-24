@@ -311,6 +311,8 @@ enum WindowTabs {
             }
             guard let f = axFrame(front.element), let s = screen(of: f) else { return }
             let seen = f.intersection(flip(s.frame))
+            // 窗口整个在屏幕外面，没有地方可以点 → 只挪这个窗口
+            if seen.isNull || seen.isEmpty { axSetFrame(front.element, pid: front.pid, r); return }
             let p = CGPoint(x: seen.midX, y: seen.midY)
             cover.setFrameOrigin(NSPoint(x: p.x - 12, y: primaryHeight() - p.y - 12))
             cover.orderFrontRegardless()
@@ -417,6 +419,7 @@ final class Restorer {
     private var jobs: [Job] = []
     private var opened: [String: Date?] = [:]   // 这次替用户打开的程序 → 它第一次露出窗口的时间
     private var started = Date()
+    private var unhidden: Set<String> = []  // 这次从隐藏变回显示的程序
     private var undoing = false         // 这次是 ⌘Z 把窗口挪回去：不打开程序，也不提示少了窗口
     private var missing: [String] = []  // 布局里有、现在找不到的窗口的名字
 
@@ -444,6 +447,7 @@ final class Restorer {
     private func begin(_ layout: Layout) {
         run += 1
         missing = []
+        unhidden = []
         Hint.hide()
         started = Date()
         opened = [:]
@@ -452,6 +456,7 @@ final class Restorer {
         for bundle in Set(jobs.map { $0.saved.bundle }) {
             let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
             if let app, app.isHidden {
+                unhidden.insert(bundle)
                 app.unhide()
                 AXUIElementSetAttributeValue(axApp(app.processIdentifier), kAXHiddenAttribute as CFString, kCFBooleanFalse)
             }
@@ -489,8 +494,9 @@ final class Restorer {
                 let shown = (opened[bundle] ?? nil).map { Date().timeIntervalSince($0) }
                 if live.count < need, shown ?? 0 < 2, Date().timeIntervalSince(started) < 20 { waiting = true; continue }
             }
-            // 一直开着的程序，窗口暂时没列全（例如刚从隐藏变回显示，或者一时没回答）→ 最多等 3 秒
-            else if live.count < need, Date().timeIntervalSince(started) < 3 {
+            // 一直开着的程序，刚从隐藏变回显示，或者卡住没回答 → 窗口可能还没列全，最多等 3 秒
+            // 一直开着、也正常回答了 → 不等，缺的窗口就是关掉了
+            else if live.count < need, unhidden.contains(bundle) || live.isEmpty, Date().timeIntervalSince(started) < 3 {
                 waiting = true
                 if live.isEmpty { continue }
                 match(bundle, live, final: false)
@@ -1226,7 +1232,7 @@ final class Panel: NSPanel {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .command else { return super.performKeyEquivalent(with: event) }
         let text = firstResponder as? NSText
-        switch event.charactersIgnoringModifiers {
+        switch event.charactersIgnoringModifiers?.lowercased() {     // 大写锁定打开时，系统给的是大写字母
         case "c" where text != nil: text?.copy(nil)
         case "v" where text != nil: text?.paste(nil)
         case "x" where text != nil: text?.cut(nil)
@@ -1245,8 +1251,11 @@ final class Panel: NSPanel {
     private func undo() {
         guard let step = store.undo() else { NSSound.beep(); return }
         guard case .windows(let old, let minimized, let hidden) = step else { rebuild(); return }
-        if old.count == 1, let o = old.first {
-            guard let w = liveWindows(o.pid).first(where: { $0.id == o.windowID }) else { return }
+        if old.count == 1, minimized.isEmpty, hidden.isEmpty, let o = old.first {
+            guard let w = liveWindows(o.pid).first(where: { $0.id == o.windowID }) else {
+                Hint.show("要挪回去的窗口已经关掉了", seconds: 4)
+                return
+            }
             let r = target(of: o)
             if moveGroup(w, r) { return }
             move(w, r)
