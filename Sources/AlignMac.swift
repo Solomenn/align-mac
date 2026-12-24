@@ -1558,7 +1558,7 @@ final class Panel: NSPanel {
             grid.addSubview(c)
             if let id = c.layout_?.id { shown[id] = c }
         }
-        settle(old, in: grid)
+        animateCards(old, in: grid)
         let rows = CGFloat((cards.count + 2) / 3), rowH = CardView.size.height + 8
         grid.frame = NSRect(x: 0, y: 0, width: 348, height: rows * rowH - 8)
         let scroll = NSScrollView(frame: NSRect(x: pad, y: y, width: 348, height: min(rows, 3.4) * rowH - 8))
@@ -1609,7 +1609,7 @@ final class Panel: NSPanel {
 
     // 卡片变了（保存、更新、删除、撤销）：old 是变之前每个布局的卡片
     //   新的布局 → 从 0.8 倍弹出来；删掉的 → 缩小、淡掉；换了地方的 → 滑过去；窗口更新过的 → 缩略图淡入
-    private func settle(_ old: [UUID: CardView], in grid: NSView) {
+    private func animateCards(_ old: [UUID: CardView], in grid: NSView) {
         guard !old.isEmpty || isOpen else { return }
         for (id, c) in shown {
             guard let l = c.layer else { continue }
