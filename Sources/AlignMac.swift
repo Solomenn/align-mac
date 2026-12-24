@@ -6,6 +6,7 @@
 //   WindowTabs                        整组一起摆 WindowTabs 合成一组的窗口
 //   Restorer                          照一个布局把窗口摆回去
 //   Place、adjust()                   把当前窗口摆成半屏、三分之一屏等
+//   Zones                             按住 fn 出现虚线框，把窗口拖进去松手，窗口就变成那个框的位置和大小
 //   CardView、PlaceButton、Panel      点菜单栏图标弹出来的面板
 //   AppDelegate                       菜单栏图标、快捷键 ⌃⌥L、启动
 // 文件里窗口的位置一律以主屏幕左上角为原点，往下为正（和系统的辅助功能接口一致）
@@ -117,6 +118,13 @@ final class Store {
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
         do { try e.encode(layouts).write(to: url, options: .atomic) } catch { log("save failed: \(error)") }
     }
+
+    // 当前布局：最近一次保存、更新或恢复的那个；按住 fn 时照它画虚线框。它被删掉了 → 用最后一个布局；一个布局都没有 → nil
+    var current: Layout? {
+        let id = UserDefaults.standard.string(forKey: "currentLayout")
+        return layouts.first { $0.id.uuidString == id } ?? layouts.last
+    }
+    func setCurrent(_ id: UUID) { UserDefaults.standard.set(id.uuidString, forKey: "currentLayout") }
 
     // 新布局的默认名字："布局 1"、"布局 2"……取第一个没用过的
     func freshName() -> String {
@@ -505,16 +513,9 @@ func focusedWindow(_ app: NSRunningApplication?) -> Live? {
 //   例：AlignMac 刚挪完位置、还没改大小时，WindowTabs 为了放标签把窗口往下挤，大小就丢了
 //   顶边不看：WindowTabs 把窗口往下挤一个标签的高度是正常的
 @MainActor
-func adjust(_ w: Live, _ place: Place) {
+func settle(_ w: Live, _ r: CGRect) {
     adjustCount += 1
     let me = adjustCount
-    // 当前窗口在 WindowTabs 的一组里 → 整组一起摆
-    if let members = WindowTabs.groups().first(where: { $0.contains(w.id) }) {
-        guard let r = spot(w, place) else { return }
-        Task { @MainActor in await WindowTabs.move(w, members, to: r) }
-        return
-    }
-    guard let r = adjustOnce(w, place) else { return }
     for delay in [0.3, 0.7] {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             MainActor.assumeIsolated {
@@ -523,6 +524,20 @@ func adjust(_ w: Live, _ place: Place) {
             }
         }
     }
+}
+
+// 窗口 w 在 WindowTabs 的一组里？是 → 整组摆到 r，返回 true；否 → 什么都不做，返回 false
+@MainActor
+func moveGroup(_ w: Live, _ r: CGRect) -> Bool {
+    guard let members = WindowTabs.groups().first(where: { $0.contains(w.id) }) else { return false }
+    Task { @MainActor in await WindowTabs.move(w, members, to: r) }
+    return true
+}
+
+@MainActor
+func adjust(_ w: Live, _ place: Place) {
+    if let r = spot(w, place), moveGroup(w, r) { return }
+    if let r = adjustOnce(w, place) { settle(w, r) }
 }
 
 // 按 place 这种摆法，窗口 w 该在哪里、多大
@@ -550,6 +565,141 @@ func adjustOnce(_ w: Live, _ place: Place) -> CGRect? {
     let fit = CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size)
     move(w, fit)
     return fit
+}
+
+// MARK: - 按住 fn 拖窗口，拖进虚线框
+
+// 盖住一个屏幕的透明窗口，只画虚线框，鼠标点得穿
+@MainActor
+final class ZoneView: NSView {
+    var zones: [NSRect] = []        // 以这个屏幕左下角为原点
+    var hot: NSRect? { didSet { if hot != oldValue { needsDisplay = true } } }     // 松手就会放进去的那个框
+    override func draw(_ dirtyRect: NSRect) {
+        for z in zones.sorted(by: { $0.width * $0.height > $1.width * $1.height }) {
+            let p = NSBezierPath(roundedRect: z.insetBy(dx: 3, dy: 3), xRadius: 12, yRadius: 12)
+            NSColor.controlAccentColor.withAlphaComponent(z == hot ? 0.35 : 0.06).setFill()
+            p.fill()
+            // 先画一圈深色实线垫底，浅色窗口、深色窗口上都看得清虚线
+            p.lineWidth = 4
+            NSColor.black.withAlphaComponent(0.25).setStroke()
+            p.stroke()
+            p.lineWidth = 2.5
+            p.setLineDash([9, 6], count: 2, phase: 0)
+            (z == hot ? NSColor.controlAccentColor : NSColor.white).setStroke()
+            p.stroke()
+        }
+    }
+}
+
+// 按住 fn → 照当前布局里每个窗口的位置和大小画虚线框
+// 按着 fn 拖一个窗口，鼠标在某个框里 → 这个框变色；这时松开鼠标 → 窗口变成这个框的位置和大小
+//   几个框叠在一起时，选鼠标所在的最小的那个框
+// 松开 fn → 虚线框消失；先松开 fn 再松开鼠标 → 窗口留在松手的地方，和平时拖窗口一样
+// 先拖窗口再按 fn 也行
+@MainActor
+final class Zones {
+    private let store: Store
+    private var monitors: [Any] = []
+    private var overlays: [NSPanel] = []
+    private var zones: [CGRect] = []
+    private var timer: Timer?
+    private var grabbed: (id: CGWindowID, pid: pid_t, frame: CGRect)?   // 鼠标按下时按到的窗口，和它当时的位置
+    private var wasDown = false
+    private var fnDown = false
+
+    init(_ s: Store) { store = s; listen() }
+
+    // 没有辅助功能权限时收不到键盘消息 → 每 2 秒看一次，有权限了再开始听
+    private func listen() {
+        guard AXIsProcessTrusted() else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in MainActor.assumeIsolated { self?.listen() } }
+            return
+        }
+        let mask: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .leftMouseDown]
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] e in MainActor.assumeIsolated { self?.handle(e) } }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown], handler: { [weak self] e in MainActor.assumeIsolated { self?.handle(e) }; return e }) { monitors.append(m) }
+    }
+
+    private func handle(_ e: NSEvent) {
+        switch e.type {
+        case .leftMouseDown:
+            let q = flip(CGRect(origin: NSEvent.mouseLocation, size: .zero)).origin
+            grabbed = onScreen().lazy.compactMap { w in WindowTabs.frame(w.id).map { (w.id, w.pid, $0) } }.first { $0.2.contains(q) }
+        case .keyDown:
+            // fn 和别的键一起按（例如 fn+方向键）→ 不是要拖窗口，虚线框收起
+            if fnDown, NSEvent.pressedMouseButtons & 1 == 0, e.keyCode != 179 { hide() }     // 179 是 fn 键自己
+        default:
+            guard e.keyCode == UInt16(kVK_Function) else { return }
+            fnDown = e.modifierFlags.contains(.function)
+            if !fnDown { hide(); return }
+            // 按住 0.15 秒才出来：轻点一下 fn（例如切换输入法）时屏幕不闪
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in MainActor.assumeIsolated { if self?.fnDown == true { self?.show() } } }
+        }
+    }
+
+    private func show() {
+        guard timer == nil, let l = store.current else { return }
+        zones = []
+        for r in l.windows.map({ target(of: $0) }) where !zones.contains(where: { near($0, r) }) { zones.append(r) }
+        for s in NSScreen.screens {
+            let p = NSPanel(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            p.level = .popUpMenu
+            p.isOpaque = false
+            p.backgroundColor = .clear
+            p.hasShadow = false
+            p.ignoresMouseEvents = true
+            p.isReleasedWhenClosed = false
+            p.animationBehavior = .none
+            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+            let v = ZoneView(frame: NSRect(origin: .zero, size: s.frame.size))
+            v.zones = zones.map { flip($0).offsetBy(dx: -s.frame.minX, dy: -s.frame.minY) }
+            p.contentView = v
+            p.setFrame(s.frame, display: true)
+            p.orderFrontRegardless()
+            overlays.append(p)
+        }
+        wasDown = NSEvent.pressedMouseButtons & 1 != 0
+        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.track() } }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    private func hide() {
+        fnDown = false
+        timer?.invalidate()
+        timer = nil
+        overlays.forEach { $0.orderOut(nil) }
+        overlays = []
+    }
+
+    // 虚线框显示着的时候每秒看 60 次：用户在拖窗口吗、鼠标在哪个框里、松手了吗
+    private func track() {
+        let down = NSEvent.pressedMouseButtons & 1 != 0
+        defer { wasDown = down }
+        guard down || wasDown, let g = grabbed, let now = WindowTabs.frame(g.id) else { paint(nil); return }
+        // 位置变了、大小没变，才是在拖窗口；拖边角改大小、在窗口里选文字都不算
+        let dragging = abs(now.width - g.frame.width) < 2 && abs(now.height - g.frame.height) < 2
+            && (abs(now.minX - g.frame.minX) > 2 || abs(now.minY - g.frame.minY) > 2)
+        let q = flip(CGRect(origin: NSEvent.mouseLocation, size: .zero)).origin
+        let zone = dragging ? zones.filter { $0.contains(q) }.min { $0.width * $0.height < $1.width * $1.height } : nil
+        paint(down ? zone : nil)
+        guard !down else { return }
+        grabbed = nil
+        guard let zone else { return }
+        // 松手后等 0.05 秒，系统把窗口放下了再摆
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            MainActor.assumeIsolated {
+                guard let w = liveWindows(g.pid).first(where: { $0.id == g.id }) else { return }
+                if moveGroup(w, zone) { return }
+                move(w, zone)
+                settle(w, zone)
+            }
+        }
+    }
+
+    private func paint(_ zone: CGRect?) {
+        for p in overlays { (p.contentView as? ZoneView)?.hot = zone.map { flip($0).offsetBy(dx: -p.frame.minX, dy: -p.frame.minY) } }
+    }
 }
 
 // MARK: - 面板里的零件
@@ -900,6 +1050,7 @@ final class Panel: NSPanel {
             })
             c.onClick = { [weak self] in
                 self?.dismiss()
+                self?.store.setCurrent(l.id)
                 self?.restorer.start(l)
             }
             c.onRename = { [weak self] name in
@@ -986,6 +1137,7 @@ final class Panel: NSPanel {
         guard !ws.isEmpty else { NSSound.beep(); return }
         let l = Layout(name: store.freshName(), windows: ws)
         store.change { $0.append(l) }
+        store.setCurrent(l.id)
         rebuild(editID: l.id)
     }
 
@@ -993,6 +1145,7 @@ final class Panel: NSPanel {
         let ws = snapshot()
         guard !ws.isEmpty else { NSSound.beep(); return }
         store.change { list in if let i = list.firstIndex(where: { $0.id == id }) { list[i].windows = ws } }
+        store.setCurrent(id)
         rebuild()
     }
 
@@ -1028,6 +1181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = Store()
     private lazy var panel = Panel(store)
     private var status: NSStatusItem?
+    private var zones: Zones?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -1048,6 +1202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         registerHotKey()
+        zones = Zones(store)
         log("start trusted=\(AXIsProcessTrusted())")
 
         // 开机时自动启动的 → 安静地待在菜单栏；用户自己打开的 → 弹出面板

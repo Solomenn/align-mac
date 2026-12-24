@@ -38,6 +38,11 @@ enum Main {
             }
         }
         switch a[1] {
+        case "fndown", "fnup":      // 按住、松开 fn 键
+            let e = CGEvent(keyboardEventSource: nil, virtualKey: 63, keyDown: a[1] == "fndown")
+            e?.type = .flagsChanged
+            e?.flags = a[1] == "fndown" ? .maskSecondaryFn : []
+            e?.post(tap: .cghidEventTap)
         case "down":
             post(.mouseMoved); usleep(150_000); post(.leftMouseDown)
         case "move":

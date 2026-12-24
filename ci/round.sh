@@ -11,7 +11,7 @@ if bash ci/build.sh test > shots/build.txt 2>&1; then
     curl -fsSL -o /tmp/wt.zip https://github.com/Solomenn/mac-window-tabs/releases/download/latest/WindowTabs.zip && ditto -x -k /tmp/wt.zip /Applications/
   fi
   sudo python3 ci/grant.py "$PWD" > shots/grant.txt 2>&1
-  perl -e 'alarm 600; exec @ARGV' bash ci/test.sh > shots/trace.txt 2>&1
+  perl -e 'alarm 800; exec @ARGV' bash ci/test.sh > shots/trace.txt 2>&1
   if grep -q "，0 项没通过" shots/result.txt; then
     gh release view latest > /dev/null 2>&1 && gh release upload latest build/AlignMac.zip --clobber \
       || gh release create latest build/AlignMac.zip --title "AlignMac 最新版" --notes "用 README 里的一行命令安装。"

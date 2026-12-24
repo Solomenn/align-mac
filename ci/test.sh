@@ -111,6 +111,14 @@ $B/Mouse key 53 0 0
 pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
 osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
 pkill -x Delta
+# 8.5 按住 fn 出现虚线框，拖窗口进去（当前布局是"看论文"：Alpha 1 那个框是 0 40 500 400）
+at() { $B/Ctl list | grep "$1" | cut -d' ' -f2-; }
+$B/Mouse key 53 0 0; mess; $B/Ctl raise Beta; sleep 0.5
+$B/Mouse fndown 0 0; sleep 0.6; shot 40-按住fn
+$B/Mouse glide 400 74 420 400 250 250 250 251 250 250 & sleep 2.2; shot 41-拖进虚线框; wait; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4; shot 42-松手后
+G=$(at Beta); ok "fn 拖进虚线框" "$(same "x $G" "x 0 40 500 400")" yes; say "  Beta 在 $G"
+$B/Mouse glide 250 54 700 400; sleep 1; G=$(at Beta); say "  不按 fn 拖走后 Beta 在 $G"; ok "不按 fn 拖，大小不变" "$(echo $G | cut -d' ' -f3-)" "500 400"; ok "不按 fn 拖，不进框" "$(same "x $G" "x 520 310 480 330")" no
+$B/Mouse fndown 0 0; sleep 0.4; $B/Mouse key 123 0 0; sleep 0.4; shot 43-fn加方向键后虚线收起; $B/Mouse fnup 0 0
 
 # 9. 和 WindowTabs 一起用：先不分组；再把 Beta 的标签拖到 Alpha 1 的标签上合成一组
 tabs() { $B/Ctl set "Alpha 1" 0 100 480 350; $B/Ctl set "Alpha 2" 520 70 480 220; $B/Ctl set Beta 520 350 480 300; $B/Ctl set Gamma 60 130 700 500
@@ -122,6 +130,8 @@ if [ -d /Applications/WindowTabs.app ]; then
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
   group() {
     $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组$1; W=$($B/Ctl list); say "合组后$1：$(echo "$W" | tr '\n' ';')"
+    $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide 300 $(( $(at Beta | cut -d" " -f2) + 14 )) 760 400; sleep 2; $B/Mouse fnup 0 0; sleep 0.5
+    G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "fn 拖整组进虚线框" "$(same "x $G" "x 520 350 480 300")" yes; shot 44-fn拖整组; W=$($B/Ctl list)
     save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); $B/Mouse glide 300 $Y 400 $((Y+180)); sleep 1.5; read -r _ GX GY GW GH <<< "$($B/Ctl list | grep Beta)"; $B/Mouse glide $((GX+GW-2)) $((GY+GH-2)) $((GX+GW-120)) $((GY+GH-90)); sleep 2; shot 26-拖走整组$1; say "拖走并缩小后$1：$($B/Ctl list | tr '\n' ';')"
     panel; click "恢复 分组$1"; check "WindowTabs 合组的窗口恢复$1" "$W" 4; shot 27-合组恢复后$1
     $B/Ctl raise "Alpha 1"; sleep 1.5; G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "合组恢复后换标签，位置还对$1" "$(same "x $G" "x $(echo "$W" | grep Beta | cut -d" " -f2-)")" yes
