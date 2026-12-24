@@ -5,7 +5,7 @@ if [ "$0" != /tmp/serve.sh ]; then cd "$(dirname "$0")/.."; cp ci/serve.sh /tmp/
 defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false; killall WindowManager
 END=$(( $(date +%s) + 330 * 60 )); LAST=""
 while [ "$(date +%s)" -lt "$END" ]; do
-  if git fetch -q origin main 2> /dev/null; then
+  if git fetch -q origin ux-check 2> /dev/null; then
     NEW=$(git rev-parse FETCH_HEAD)
     git cat-file -e "$NEW:ci/stop" 2> /dev/null && exit 0
     if [ "$NEW" != "$LAST" ]; then git reset -q --hard "$NEW"; echo "== $(date '+%H:%M:%S') $NEW"; bash ci/round.sh "$NEW"; LAST=$NEW; fi
