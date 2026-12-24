@@ -1078,7 +1078,7 @@ final class Panel: NSPanel {
     private var outside: Any?
     var lastApp: NSRunningApplication?      // 最后用的、不是 AlignMac 的程序
     private var trustTimer: Timer?
-    private var target: (window: Live, title: String)?  // 当前窗口；还没问到、或者最前面的程序没有窗口时是 nil
+    private var focused: (window: Live, title: String)?  // 当前窗口；还没问到、或者最前面的程序没有窗口时是 nil
     private var asked = false                   // 问到了没有
     private var askCount = 0
     private weak var titleLabel: NSTextField?
@@ -1117,7 +1117,7 @@ final class Panel: NSPanel {
     // 弹出来：below 是菜单栏图标的位置（左下角为原点），面板挂在它下面；没给就以鼠标为中心
     //   面板马上出来，不等最前面的程序回答"当前窗口是哪个"（程序正卡着时要等一秒多）；回答到了再补上窗口的标题
     func open(below: NSRect?) {
-        target = nil
+        focused = nil
         asked = false
         rebuild()
         askTarget()
@@ -1164,7 +1164,7 @@ final class Panel: NSPanel {
                 MainActor.assumeIsolated {
                     guard me == self.askCount else { return }
                     self.asked = true
-                    self.target = w.map { ($0, title) }
+                    self.focused = w.map { ($0, title) }
                     if w == nil { if self.isVisible, !(self.firstResponder is NSText) { self.rebuild() } } else { self.titleLabel?.stringValue = title.isEmpty ? app.localizedName ?? "" : title }
                 }
             }
@@ -1283,11 +1283,11 @@ final class Panel: NSPanel {
         // 当前窗口：图标和标题，下面两排摆法
         let app = current()
         let gearY = y
-        if let app, target != nil || !asked {
+        if let app, focused != nil || !asked {
             let i = NSImageView(frame: NSRect(x: pad, y: y + 1, width: 20, height: 20))
             i.image = app.icon
             content.addSubview(i)
-            let t = NSTextField(labelWithString: target.flatMap { $0.title.isEmpty ? nil : $0.title } ?? app.localizedName ?? "")
+            let t = NSTextField(labelWithString: focused.flatMap { $0.title.isEmpty ? nil : $0.title } ?? app.localizedName ?? "")
             titleLabel = t
             t.font = .systemFont(ofSize: 12)
             t.lineBreakMode = .byTruncatingTail
@@ -1297,7 +1297,7 @@ final class Panel: NSPanel {
             for row in Place.rows {
                 for (i, p) in row.enumerated() {
                     let b = PlaceButton(p) { [weak self] in
-                        guard let w = self?.target?.window ?? focusedWindow(app) else { return }
+                        guard let w = self?.focused?.window ?? focusedWindow(app) else { return }
                         if let f = axFrame(w.element), let old = saved(w, f) { self?.store.willMove([old]) }
                         adjust(w, p)
                     }
