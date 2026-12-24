@@ -9,7 +9,6 @@ root = sys.argv[1]
 clients = [
     "com.solomenn.alignmac",
     "com.solomenn.windowtabs",
-    "/Applications/AlignMac.app/Contents/MacOS/AlignMac",
     "/Applications/WindowTabs.app/Contents/MacOS/WindowTabs",
     f"{root}/build/Mouse",
     f"{root}/build/Ctl",

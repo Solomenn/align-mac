@@ -34,7 +34,7 @@ mess() {
 rm -f "$J"; : > "$S/result.txt"
 
 # 1. 没有权限时的面板；打开权限后面板自己换成正常的
-sudo tccutil reset Accessibility com.solomenn.alignmac
+sudo tccutil reset Accessibility; tccutil reset Accessibility
 open /Applications/AlignMac.app; sleep 3; shot 01-没有权限
 sudo python3 ci/grant.py "$PWD" > "$S/grant.txt" 2>&1; sleep 4; shot 02-打开权限后
 ok "打开权限后面板换成正常的" "$(opened)" yes
@@ -102,7 +102,7 @@ $B/Mouse cmd 6 0; sleep 0.5; ok "⌘Z 撤销更新" "$(count 写代码)" 4
 P=($(find_ "恢复 写代码")); $B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; $B/Mouse key 53 0 0; sleep 0.4; ok "改名按 esc 不改" "$(names)" 写代码; ok "改名按 esc 面板还在" "$(opened)" yes
 $B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; sleep 0.2; shot 17-改名中; $B/Mouse click 1000 700; sleep 0.5; ok "点外面也存名字" "$(names)" 看论文
 panel; for i in 1 2 3; do click 保存当前布局; sleep 0.5; $B/Mouse key 36 0 0; sleep 0.4; done; ok "默认名字往下排" "$(names)" "看论文,布局 1,布局 2,布局 3"; shot 18-四个布局
-hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+28)) $((PT[1]-34)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
+hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+42)) $((PT[1]-34)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
 $B/Mouse cmd 6 0; sleep 0.4; ok "⌘Z 撤销删除" "$(names)" "看论文,布局 1,布局 2,布局 3"
 click 设置; sleep 0.8; shot 19-设置菜单; $B/Mouse key 53 0 0; sleep 0.4; $B/Mouse key 53 0 0
 for i in 1 2 3 4 5 6 7; do [ "$(opened)" = no ] && panel; click 保存当前布局; sleep 0.4; $B/Mouse key 36 0 0; sleep 0.3; done; shot 20-十几个布局; ok "新布局滚到看得见" "$(names | tr ',' '\n' | wc -l | tr -d ' ')" 11
@@ -112,12 +112,18 @@ pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appea
 osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
 pkill -x Delta
 
-# 9. 和 WindowTabs 一起用：先不分组，再把 Alpha 1 和 Beta 合成一组
+# 9. 和 WindowTabs 一起用：先不分组；再把 Beta 的标签拖到 Alpha 1 的标签上合成一组
+tabs() { $B/Ctl set "Alpha 1" 0 100 480 350; $B/Ctl set "Alpha 2" 520 70 480 220; $B/Ctl set Beta 520 350 480 300; $B/Ctl set Gamma 60 130 700 500
+  for w in Gamma "Alpha 2" Beta "Alpha 1"; do $B/Ctl raise "$w"; sleep 0.5; done; }
+save() { panel; click 保存当前布局; sleep 0.4; $B/Mouse type "$1"; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0; sleep 0.4; }
 if [ -d /Applications/WindowTabs.app ]; then
-  sleep 1; arrange; sleep 0.5; open /Applications/WindowTabs.app; sleep 5; arrange; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
-  panel; click 保存当前布局; sleep 0.4; $B/Mouse type 标签; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0
-  mess; sleep 1; panel; click "恢复 标签"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
-  pkill -x WindowTabs; sleep 1
+  pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0
+  defaults delete com.solomenn.windowtabs; open /Applications/WindowTabs.app; sleep 5; tabs; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
+  save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
+  $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组; W=$($B/Ctl list); say "合组后：$(echo "$W" | tr '\n' ';')"
+  save 分组; $B/Mouse glide 300 115 500 300; sleep 2; shot 26-拖走整组; say "拖走后：$($B/Ctl list | tr '\n' ';')"
+  panel; click "恢复 分组"; check "WindowTabs 合组的窗口恢复" "$W" 4; shot 27-合组恢复后
+  cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
 cp ~/Library/Logs/AlignMac.log "$S/"; cp "$J" "$S/layouts.json"
 say "共 $(grep -c ^PASS "$S/result.txt") 项通过，$(grep -c ^FAIL "$S/result.txt") 项没通过"

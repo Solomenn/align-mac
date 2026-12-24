@@ -237,7 +237,7 @@ final class Restorer {
     // 一次恢复按顺序做：
     //   1. 布局里的程序没开，或者开着但一个窗口都没有？→ 打开它；被隐藏了？→ 让它显示
     //   2. 找到布局里每个窗口对应的是现在哪个窗口，摆回去；刚打开的程序最多等 20 秒
-    //   3. 半秒后检查一遍，没摆到位的再摆一次（有的程序打开后会自己改窗口大小）
+    //   3. 摆完后再检查几遍，没摆到位的再摆一次（有的程序打开后会自己改窗口大小）
     //   4. 按布局里的前后顺序叠好
     // 布局里没有的窗口不动
     func start(_ layout: Layout) {
@@ -290,7 +290,7 @@ final class Restorer {
         if !raised { fix(me, tries: 2); raise(me) }
         if waiting { after(0.25, me) { self.place(me, raised: true) }; return }
         if raised {
-            fix(me, tries: 4)
+            fix(me, tries: 10)
             // 等程序打开的这段时间里，用户已经点了鼠标或按了键盘 → 窗口的前后顺序不再动，免得打断用户
             let idle = min(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown),
                            CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown))
@@ -323,17 +323,17 @@ final class Restorer {
         jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil }
     }
 
-    private func fix(_ me: Int, tries: Int) {
+    // 每半秒检查一遍，一共 tries 遍：没摆到位的再摆一次
+    //   刚打开的程序查 10 遍（5 秒）：有的程序打开一两秒后会自己改窗口大小
+    //   这期间用户按过鼠标 → 不再纠正，免得和用户抢窗口
+    private func fix(_ me: Int, tries: Int, since: Date = Date()) {
         after(0.5, me) {
-            var again = false
+            if CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) < Date().timeIntervalSince(since) { return }
             for j in self.jobs {
                 guard let w = j.live, let f = axFrame(w.element), !near(f, j.target) else { continue }
                 axSetFrame(w.element, pid: w.pid, j.target)
-                again = true
             }
-            // 用户自己开始拖窗口了 → 不再纠正
-            if NSEvent.pressedMouseButtons != 0 { return }
-            if again, tries > 1 { self.fix(me, tries: tries - 1) }
+            if tries > 1 { self.fix(me, tries: tries - 1, since: since) }
         }
     }
 
@@ -503,7 +503,7 @@ final class PlaceButton: Tile {
 final class CardView: Tile, NSTextFieldDelegate {
     static let size = NSSize(width: 114, height: 98)
     static let thumb = NSRect(x: 0, y: 0, width: 114, height: 74)
-    private let layout_: Layout?        // nil：最后那张"+"卡片
+    private let layout_: Layout?        // nil：第一张"+"卡片
     let field = NSTextField(labelWithString: "")
     private var buttons: [IconButton] = []
     var onRename: (String) -> Void = { _ in }
@@ -743,7 +743,7 @@ final class Panel: NSPanel {
             return
         }
 
-        // 布局卡片：一行 3 张，最后一张是"+"；超过 3 行时上下滚动
+        // 布局卡片：一行 3 张，第一张是"+"；超过 3 行时上下滚动
         var cards: [CardView] = store.layouts.map { l in
             let c = CardView(l, update: { [weak self] in self?.update(l.id) }, delete: { [weak self] in
                 self?.store.change { $0.removeAll { $0.id == l.id } }
@@ -760,7 +760,7 @@ final class Panel: NSPanel {
         }
         let plus = CardView(nil)
         plus.onClick = { [weak self] in self?.save() }
-        cards.append(plus)
+        cards.insert(plus, at: 0)
         let grid = FlippedView()
         for (i, c) in cards.enumerated() {
             c.setFrameOrigin(NSPoint(x: CGFloat(i % 3) * (CardView.size.width + 3), y: CGFloat(i / 3) * (CardView.size.height + 8)))
@@ -770,8 +770,7 @@ final class Panel: NSPanel {
         grid.frame = NSRect(x: 0, y: 0, width: 348, height: rows * rowH - 8)
         let scroll = NSScrollView(frame: NSRect(x: pad, y: y, width: 348, height: min(rows, 3.4) * rowH - 8))
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = rows > 3
-        scroll.scrollerStyle = .overlay
+        scroll.hasVerticalScroller = false      // 滚动条会挡住卡片；第 4 行露出一截，看得出下面还有
         scroll.documentView = grid
         content.addSubview(scroll)
         y = scroll.frame.maxY + 10
@@ -807,8 +806,8 @@ final class Panel: NSPanel {
         }
         finish(width, y, gearY: gearY)
         if let id = editID, let i = store.layouts.firstIndex(where: { $0.id == id }) {
-            grid.scrollToVisible(cards[i].frame)
-            cards[i].edit()
+            grid.scrollToVisible(cards[i + 1].frame)
+            cards[i + 1].edit()
         }
     }
 
@@ -819,7 +818,10 @@ final class Panel: NSPanel {
             content.addSubview(g)
         }
         let size = NSSize(width: width, height: y + 10)
-        setFrame(NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height), display: true)
+        // 顶边不动，往下变高；底边超出屏幕时整个往上挪
+        var bottom = frame.maxY - size.height
+        if isVisible, let v = screen?.visibleFrame { bottom = max(bottom, v.minY + 8) }
+        setFrame(NSRect(x: frame.minX, y: bottom, width: size.width, height: size.height), display: true)
         glass.frame = NSRect(origin: .zero, size: size)
         content.frame = glass.bounds
         invalidateShadow()
