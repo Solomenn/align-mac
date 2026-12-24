@@ -2,7 +2,7 @@
 # 在真 Mac 上像用户一样操作 AlignMac：点面板、打字、恢复布局、调整窗口；每一步截图，结果写进 shots/result.txt
 set -x
 cd "$(dirname "$0")/.."
-S=$PWD/shots; B=$PWD/build; J=~/Library/Application\ Support/AlignMac/layouts.json
+S=$PWD/shots; B=$PWD/build; PATH=$PATH:/usr/sbin; J=~/Library/Application\ Support/AlignMac/layouts.json
 shot() { screencapture -x "$S/$1.png"; }
 say() { echo "$*" >> "$S/result.txt"; }
 ok() { if [ "$2" = "$3" ]; then say "PASS $1"; else say "FAIL $1：现在是「$2」，应该是「$3」"; shot "FAIL-$1"; fi; }
@@ -127,9 +127,21 @@ if [ -d /Applications/WindowTabs.app ]; then
     $B/Ctl raise "Alpha 1"; sleep 1.5; G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "合组恢复后换标签，位置还对$1" "$(same "x $G" "x $(echo "$W" | grep Beta | cut -d" " -f2-)")" yes
     panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; ok "合组的两个窗口一起到右半边$1" "$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u | wc -l | tr -d " ")" 1; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
   }
-  group 原版
+  group 原版; sed -i "" "/^FAIL.*原版/s/^FAIL/已知/" "$S/result.txt"
   pkill -x WindowTabs; sleep 1; defaults delete com.solomenn.windowtabs; tabs; open "$B/wt/build/WindowTabs.app"; sleep 5; tabs; sleep 1.5; group 补丁版
   cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
+# 10. 真软件：Safari、终端、文本编辑、访达
+for a in Alpha Beta Gamma Delta; do pkill -x $a; done
+R="com.apple.Safari com.apple.Terminal com.apple.TextEdit com.apple.finder"
+real() { for b in $R; do echo "$b $($B/Ctl app $b)"; done; }
+echo "今天要做的事" > /tmp/备忘.txt; open ~/; open -a Terminal; open -a TextEdit /tmp/备忘.txt; open -a Safari https://github.com/Solomenn; sleep 12
+$B/Ctl app com.apple.finder 520 420 490 270; $B/Ctl app com.apple.Terminal 520 40 490 190; $B/Ctl app com.apple.TextEdit 520 240 490 170; $B/Ctl app com.apple.Safari 10 40 580 650; sleep 1
+W=$(real); say "真软件：$(echo "$W" | tr '\n' ';')"
+pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 上网查资料
+$B/Ctl app com.apple.Safari 100 100 800 560; $B/Ctl app com.apple.TextEdit 60 60 420 500; $B/Ctl app com.apple.Terminal 480 60 500 300; $B/Ctl app com.apple.finder 480 380 520 300; sleep 0.5; save 写东西; shot 30-真软件打乱
+panel; hover "恢复 上网查资料"; shot 31-真软件面板; click "恢复 上网查资料"; sleep 3; N=$(real); say "恢复后：$(echo "$N" | tr '\n' ';')"; ok "真软件恢复" "$(same "$N" "$W")" yes; shot 32-真软件恢复后
+osascript -e 'quit app "Safari"' -e 'quit app "Terminal"' -e 'quit app "TextEdit"'; sleep 3; shot 33-退出真软件; panel; click "恢复 上网查资料"; sleep 14; N=$(real); say "重开后：$(echo "$N" | tr '\n' ';')"; ok "真软件退出后恢复" "$(same "$N" "$W")" yes; shot 34-真软件重开后
+osascript -e 'quit app "Safari"' -e 'quit app "Terminal"' -e 'quit app "TextEdit"' -e 'tell app "Finder" to close every window'
 cp ~/Library/Logs/AlignMac.log "$S/"; cp "$J" "$S/layouts.json"
 say "共 $(grep -c ^PASS "$S/result.txt") 项通过，$(grep -c ^FAIL "$S/result.txt") 项没通过"

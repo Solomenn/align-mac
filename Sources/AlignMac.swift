@@ -391,13 +391,34 @@ func focusedWindow(_ app: NSRunningApplication?) -> Live? {
     return Live(element: e, id: id, pid: app.processIdentifier)
 }
 
+@MainActor var adjustCount = 0
+
+// 摆好以后 0.3 秒、0.7 秒各看一次：左边、宽度、底边不是刚摆好的样子 → 再摆一次
+//   例：AlignMac 刚挪完位置、还没改大小时，WindowTabs 为了放标签把窗口往下挤，大小就丢了
+//   顶边不看：WindowTabs 把窗口往下挤一个标签的高度是正常的
+@MainActor
 func adjust(_ w: Live, _ place: Place) {
-    guard let f = axFrame(w.element), let s = screen(of: f) else { return }
+    adjustCount += 1
+    let me = adjustCount
+    guard let r = adjustOnce(w, place) else { return }
+    for delay in [0.3, 0.7] {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated {
+                guard me == adjustCount, NSEvent.pressedMouseButtons == 0, let f = axFrame(w.element) else { return }
+                if abs(f.minX - r.minX) > 2 || abs(f.width - r.width) > 2 || abs(f.maxY - r.maxY) > 2 { move(w, r) }
+            }
+        }
+    }
+}
+
+// 摆一次，返回窗口应该在的位置和大小
+func adjustOnce(_ w: Live, _ place: Place) -> CGRect? {
+    guard let f = axFrame(w.element), let s = screen(of: f) else { return nil }
     let v = flip(s.visibleFrame)
     guard let u = place.unit else {
         let r = CGRect(x: v.midX - f.width / 2, y: max(v.minY, v.midY - f.height / 2), width: f.width, height: f.height)
         move(w, r.integral)
-        return
+        return r.integral
     }
     // 左右两边各自取整，相邻两块正好贴在一起，不留缝也不重叠
     let x0 = (v.minX + v.width * u.minX).rounded(), x1 = (v.minX + v.width * u.maxX).rounded()
@@ -405,10 +426,12 @@ func adjust(_ w: Live, _ place: Place) {
     let r = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     move(w, r)
     // 窗口有最小尺寸，缩不到 r 那么小，或者大小固定？→ 贴着 r 靠屏幕边的那一侧放，不伸到屏幕外面
-    guard let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return }
+    guard let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return r }
     let x = u.maxX > 0.99 && u.minX > 0 ? r.maxX - got.width : u.minX > 0 ? r.midX - got.width / 2 : r.minX
     let y = u.minY > 0 ? r.maxY - got.height : r.minY
-    move(w, CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size))
+    let fit = CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size)
+    move(w, fit)
+    return fit
 }
 
 // MARK: - 面板里的零件

@@ -54,6 +54,16 @@ enum Main {
                 if hit { return }
             }
             if a[1] == "find" { print("none") }
+        case "app":     // Ctl app 程序编号：打印这个程序第一个窗口的 "x y 宽 高"；后面再写 x y 宽 高 就先挪过去
+            guard let p = app(a[2]) else { print("none"); return }
+            guard let w = (get(AXUIElementCreateApplication(p.processIdentifier), kAXWindowsAttribute) as? [AXUIElement])?.first(where: { get($0, kAXSubroleAttribute) as? String == kAXStandardWindowSubrole }) else { print("none"); return }
+            if a.count > 6 {
+                var o = CGPoint(x: Double(a[3])!, y: Double(a[4])!), s = CGSize(width: Double(a[5])!, height: Double(a[6])!)
+                AXUIElementSetAttributeValue(w, kAXPositionAttribute as CFString, AXValueCreate(.cgPoint, &o)!)
+                AXUIElementSetAttributeValue(w, kAXSizeAttribute as CFString, AXValueCreate(.cgSize, &s)!)
+            }
+            let f = frame(w)
+            print(Int(f.minX), Int(f.minY), Int(f.width), Int(f.height))
         default:
             for n in ["Alpha", "Beta", "Gamma", "Delta"] {
                 guard let p = app("com.solomenn.dummy." + n) else { continue }
