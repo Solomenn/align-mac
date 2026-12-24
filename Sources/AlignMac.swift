@@ -1054,9 +1054,8 @@ class Tile: NSView {
             hoverChanged()
         }
     }
-    // 面板重新摆过以后调用：鼠标正好在这上面 → 直接变亮，不播动画，免得先暗一下再亮
+    // 面板重新摆过以后，鼠标正好在这上面时由 Panel 调用 → 直接变亮，不播动画，免得先暗一下再亮
     func catchMouse() {
-        guard let w = window, bounds.contains(convert(w.mouseLocationOutsideOfEventStream, from: nil)) else { return }
         quiet = true
         hovering = true
         quiet = false
@@ -1346,6 +1345,7 @@ final class Panel: NSPanel {
     private var asked = false                   // 问到了没有
     private var askCount = 0
     private weak var titleLabel: NSTextField?
+    private var lineY: CGFloat = 0      // 分隔线现在的高度
     private var shown: [UUID: CardView] = [:]   // 面板里每个布局的卡片
     var iconRect: () -> NSRect? = { nil }   // 菜单栏图标的位置
 
@@ -1374,6 +1374,7 @@ final class Panel: NSPanel {
             v.addSubview(content)
             glass = v
         }
+        content.wantsLayer = true
         contentView = glass
         setAccessibilityLabel("AlignMac")
     }
@@ -1581,6 +1582,8 @@ final class Panel: NSPanel {
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = false      // 滚动条会挡住卡片；第 4 行露出一截，看得出下面还有
         scroll.documentView = grid
+        // 不用滚动时，卡片滑动的途中可以画到这块区域外面，不被切掉
+        if rows <= 3 { scroll.clipsToBounds = false; scroll.contentView.clipsToBounds = false }
         content.addSubview(scroll)
         y = scroll.frame.maxY + 10
 
@@ -1617,7 +1620,13 @@ final class Panel: NSPanel {
             y += 24
         }
         finish(width, y, gearY: gearY)
-        if old.isEmpty == false || isOpen { cards.forEach { $0.catchMouse() } }
+        if isOpen {
+            // 按面板停稳以后的位置算鼠标在哪张卡片上：面板正在变高变矮，现在的位置不准
+            let m = NSEvent.mouseLocation, p = NSPoint(x: m.x - rest.minX, y: rest.maxY - m.y)
+            for c in cards where c.frame.offsetBy(dx: scroll.frame.minX, dy: scroll.frame.minY).contains(p) && scroll.frame.contains(p) { c.catchMouse() }
+            slideLower(from: lineY, to: line.frame.minY)
+        }
+        lineY = line.frame.minY
         if let id = editID, let i = store.layouts.firstIndex(where: { $0.id == id }) {
             grid.scrollToVisible(cards[i + 1].frame)
             cards[i + 1].edit()
@@ -1655,6 +1664,20 @@ final class Panel: NSPanel {
             grid.addSubview(o, positioned: .below, relativeTo: nil)
             if !Motion.reduced, let l = o.layer { l.add(Motion.spring("transform", from: CATransform3DIdentity, to: Motion.scale(l, 0.8)), forKey: "out") }
             Motion.run(0.18, { o.animator().alphaValue = 0 }, done: { o.removeFromSuperview() })
+        }
+    }
+
+    // 卡片多了或少了一行：分隔线和下面那些东西从原来的高度 from 滑到新的高度 to，和面板变高变矮同一个节奏
+    private func slideLower(from: CGFloat, to: CGFloat) {
+        guard from != to, !Motion.reduced else { return }
+        for v in content.subviews where v.frame.minY >= to {
+            let a = CABasicAnimation(keyPath: "transform")
+            a.fromValue = CATransform3DMakeTranslation(0, from - to, 0)
+            a.toValue = CATransform3DIdentity
+            a.duration = 0.24
+            a.timingFunction = Motion.ease
+            v.wantsLayer = true
+            v.layer?.add(a, forKey: "slide")
         }
     }
 
