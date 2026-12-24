@@ -1,4 +1,4 @@
-name: build  # 改这一行可以重新排队要一台测试机（第 5 次）
+name: build  # 改这一行可以重新排队要一台测试机（第 6 次）
 
 # 只在这个文件改动时（或手动点运行）排队要一台 Mac；之后由 ci/serve.sh 一直盯着 main，改代码不会再排队
 on:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   serve:
-    runs-on: macos-26-intel   # 苹果芯片的机器排不到时用这台，系统一样是 macOS 26
+    runs-on: macos-26
     timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
