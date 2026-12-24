@@ -6,6 +6,7 @@ import sys
 import time
 
 root = sys.argv[1]
+deny = len(sys.argv) > 2     # 多给一个参数：AlignMac 记成"不允许"，用来测没有权限时的面板
 clients = [
     "com.solomenn.alignmac",
     "com.solomenn.windowtabs",
@@ -35,7 +36,7 @@ for db in dbs:
         for c in clients:
             values = {
                 "service": svc, "client": c, "client_type": 1 if c.startswith("/") else 0,
-                "auth_value": 2, "auth_reason": 4, "auth_version": 1, "csreq": None, "policy_id": None,
+                "auth_value": 0 if deny and c == "com.solomenn.alignmac" else 2, "auth_reason": 4, "auth_version": 1, "csreq": None, "policy_id": None,
                 "indirect_object_identifier_type": 0, "indirect_object_identifier": "UNUSED",
                 "indirect_object_code_identity": None, "flags": 0, "last_modified": int(time.time()),
                 "pid": None, "pid_version": None, "boot_uuid": "UNUSED", "last_reminded": 0,

@@ -34,9 +34,9 @@ mess() {
 rm -f "$J"; : > "$S/result.txt"
 
 # 1. 没有权限时的面板；打开权限后面板自己换成正常的
-sudo tccutil reset Accessibility; tccutil reset Accessibility
-open /Applications/AlignMac.app; sleep 3; shot 01-没有权限
-sudo python3 ci/grant.py "$PWD" > "$S/grant.txt" 2>&1; sleep 4; shot 02-打开权限后
+sudo python3 ci/grant.py "$PWD" deny; sudo pkill tccd; sleep 1
+open /Applications/AlignMac.app; sleep 3; shot 01-没有权限; ok "没有权限时显示提示" "$(opened)" no
+sudo python3 ci/grant.py "$PWD" > "$S/grant.txt" 2>&1; sudo pkill tccd; sleep 4; shot 02-打开权限后
 ok "打开权限后面板换成正常的" "$(opened)" yes
 if [ "$(opened)" = no ]; then pkill -x AlignMac; sleep 1; open /Applications/AlignMac.app; sleep 3; ok "重开后面板正常" "$(opened)" yes; fi
 $B/Mouse key 53 0 0; sleep 0.5; ok "按 esc 收起" "$(opened)" no
@@ -105,7 +105,7 @@ panel; for i in 1 2 3; do click 保存当前布局; sleep 0.5; $B/Mouse key 36 0
 hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+42)) $((PT[1]-34)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
 $B/Mouse cmd 6 0; sleep 0.4; ok "⌘Z 撤销删除" "$(names)" "看论文,布局 1,布局 2,布局 3"
 click 设置; sleep 0.8; shot 19-设置菜单; $B/Mouse key 53 0 0; sleep 0.4; $B/Mouse key 53 0 0
-for i in 1 2 3 4 5 6 7; do [ "$(opened)" = no ] && panel; click 保存当前布局; sleep 0.4; $B/Mouse key 36 0 0; sleep 0.3; done; shot 20-十几个布局; ok "新布局滚到看得见" "$(names | tr ',' '\n' | wc -l | tr -d ' ')" 11
+$B/Mouse key 53 0 0; for i in 1 2 3 4 5 6 7; do panel; click 保存当前布局; sleep 0.5; $B/Mouse key 36 0 0; sleep 0.3; [ $i = 7 ] || $B/Mouse key 53 0 0; done; shot 20-十几个布局; ok "新布局滚到看得见" "$(names | tr ',' '\n' | wc -l | tr -d ' ')" 11
 $B/Mouse key 53 0 0
 # 8. 退出再打开还记得；深色模式
 pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
@@ -120,9 +120,14 @@ if [ -d /Applications/WindowTabs.app ]; then
   pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0
   defaults delete com.solomenn.windowtabs; open /Applications/WindowTabs.app; sleep 5; tabs; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
-  $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组; W=$($B/Ctl list); say "合组后：$(echo "$W" | tr '\n' ';')"
-  save 分组; $B/Mouse glide 300 115 500 300; sleep 2; shot 26-拖走整组; say "拖走后：$($B/Ctl list | tr '\n' ';')"
-  panel; click "恢复 分组"; check "WindowTabs 合组的窗口恢复" "$W" 4; shot 27-合组恢复后
+  group() {
+    $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组$1; W=$($B/Ctl list); say "合组后$1：$(echo "$W" | tr '\n' ';')"
+    save 分组$1; $B/Mouse glide 300 72 400 260; sleep 2; shot 26-拖走整组$1; say "拖走后$1：$($B/Ctl list | tr '\n' ';')"
+    panel; click "恢复 分组$1"; check "WindowTabs 合组的窗口恢复$1" "$W" 4; shot 27-合组恢复后$1
+    panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
+  }
+  group 原版
+  pkill -x WindowTabs; sleep 1; defaults delete com.solomenn.windowtabs; tabs; open "$B/wt/build/WindowTabs.app"; sleep 5; tabs; sleep 1.5; group 补丁版
   cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
 cp ~/Library/Logs/AlignMac.log "$S/"; cp "$J" "$S/layouts.json"

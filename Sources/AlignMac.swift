@@ -169,6 +169,14 @@ struct Live {
     var title: String { axValue(element, kAXTitleAttribute) as? String ?? "" }
 }
 
+// 把窗口 w 摆到 r。先告诉 WindowTabs 一声：它给每一组窗口记着一个位置，不告诉它的话，它会把同组的窗口拉回原来的位置
+//   通知里的文字是"窗口编号 x y 宽 高"；没装 WindowTabs 时没人收，不影响什么
+func move(_ w: Live, _ r: CGRect) {
+    DistributedNotificationCenter.default().postNotificationName(Notification.Name("com.solomenn.alignmac.place"),
+        object: "\(w.id) \(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))", userInfo: nil, deliverImmediately: true)
+    axSetFrame(w.element, pid: w.pid, r)
+}
+
 // 一个程序现在的普通窗口（菜单、弹出框、全屏的窗口不算；最小化的算）
 func liveWindows(_ pid: pid_t) -> [Live] {
     guard let list = axValue(axApp(pid), kAXWindowsAttribute) as? [AXUIElement] else { return [] }
@@ -317,7 +325,7 @@ final class Restorer {
             if axValue(w.element, kAXMinimizedAttribute) as? Bool == true {
                 AXUIElementSetAttributeValue(w.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             }
-            axSetFrame(w.element, pid: w.pid, jobs[i].target)
+            move(w, jobs[i].target)
         }
         // 窗口比记下时少的，摆不了，不再找
         jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil }
@@ -331,7 +339,7 @@ final class Restorer {
             if CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) < Date().timeIntervalSince(since) { return }
             for j in self.jobs {
                 guard let w = j.live, let f = axFrame(w.element), !near(f, j.target) else { continue }
-                axSetFrame(w.element, pid: w.pid, j.target)
+                move(w, j.target)
             }
             if tries > 1 { self.fix(me, tries: tries - 1, since: since) }
         }
@@ -388,19 +396,19 @@ func adjust(_ w: Live, _ place: Place) {
     let v = flip(s.visibleFrame)
     guard let u = place.unit else {
         let r = CGRect(x: v.midX - f.width / 2, y: max(v.minY, v.midY - f.height / 2), width: f.width, height: f.height)
-        axSetFrame(w.element, pid: w.pid, r.integral)
+        move(w, r.integral)
         return
     }
     // 左右两边各自取整，相邻两块正好贴在一起，不留缝也不重叠
     let x0 = (v.minX + v.width * u.minX).rounded(), x1 = (v.minX + v.width * u.maxX).rounded()
     let y0 = (v.minY + v.height * u.minY).rounded(), y1 = (v.minY + v.height * u.maxY).rounded()
     let r = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
-    axSetFrame(w.element, pid: w.pid, r)
+    move(w, r)
     // 窗口有最小尺寸，缩不到 r 那么小，或者大小固定？→ 贴着 r 靠屏幕边的那一侧放，不伸到屏幕外面
     guard let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return }
     let x = u.maxX > 0.99 && u.minX > 0 ? r.maxX - got.width : u.minX > 0 ? r.midX - got.width / 2 : r.minX
     let y = u.minY > 0 ? r.maxY - got.height : r.minY
-    axSetFrame(w.element, pid: w.pid, CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size))
+    move(w, CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size))
 }
 
 // MARK: - 面板里的零件
