@@ -1,4 +1,4 @@
-name: build  # 改这一行可以重新排队要一台测试机（第 3 次）
+name: build  # 改这一行可以重新排队要一台测试机（第 4 次）
 
 # 只在这个文件改动时（或手动点运行）排队要一台 Mac；之后由 ci/serve.sh 一直盯着 main，改代码不会再排队
 on:
@@ -9,6 +9,11 @@ on:
 
 permissions:
   contents: write
+
+# 新的一次开始排队时，取消还在排队或还开着的上一次，同时只有一台测试机
+concurrency:
+  group: build
+  cancel-in-progress: true
 
 jobs:
   serve:
