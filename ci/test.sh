@@ -130,9 +130,9 @@ if [ -d /Applications/WindowTabs.app ]; then
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
   group() {
     $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组$1; W=$($B/Ctl list); say "合组后$1：$(echo "$W" | tr '\n' ';')"
-    $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide 300 $(( $(at Beta | cut -d" " -f2) + 14 )) 760 400; sleep 2; $B/Mouse fnup 0 0; sleep 0.5
+    $B/Mouse fndown 0 0; sleep 0.4; read -r BX BY _ <<< "$(at Beta)"; $B/Mouse glide $((BX+200)) $((BY+14)) 760 400; sleep 2; $B/Mouse fnup 0 0; sleep 0.5
     G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "fn 拖整组进虚线框" "$(same "x $G" "x 520 350 480 300")" yes; shot 44-fn拖整组; W=$($B/Ctl list)
-    save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); $B/Mouse glide 300 $Y 400 $((Y+180)); sleep 1.5; read -r _ GX GY GW GH <<< "$($B/Ctl list | grep Beta)"; $B/Mouse glide $((GX+GW-2)) $((GY+GH-2)) $((GX+GW-120)) $((GY+GH-90)); sleep 2; shot 26-拖走整组$1; say "拖走并缩小后$1：$($B/Ctl list | tr '\n' ';')"
+    save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); read -r BX _ <<< "$(at Beta)"; $B/Mouse glide $((BX+200)) $Y $((BX+140)) $((Y+20)); sleep 1.5; read -r _ GX GY GW GH <<< "$($B/Ctl list | grep Beta)"; $B/Mouse glide $((GX+GW-2)) $((GY+GH-2)) $((GX+GW-120)) $((GY+GH-90)); sleep 2; shot 26-拖走整组$1; say "拖走并缩小后$1：$($B/Ctl list | tr '\n' ';')"
     panel; click "恢复 分组$1"; check "WindowTabs 合组的窗口恢复$1" "$W" 4; shot 27-合组恢复后$1
     $B/Ctl raise "Alpha 1"; sleep 1.5; G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "合组恢复后换标签，位置还对$1" "$(same "x $G" "x $(echo "$W" | grep Beta | cut -d" " -f2-)")" yes
     panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; ok "合组的两个窗口一起到右半边$1" "$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u | wc -l | tr -d " ")" 1; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
