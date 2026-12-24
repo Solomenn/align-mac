@@ -171,6 +171,12 @@ if [ -d /Applications/WindowTabs.app ]; then
   group
   cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
+# 9.5 录动画，看顺不顺
+rec() { screencapture -x -v -V $1 "$S/$2.mov" & sleep 1.2; }
+for a in Alpha Beta Gamma; do pgrep -x $a > /dev/null || open $B/$a.app; done; sleep 2; pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; arrange; sleep 0.5; save 写代码; mess; save 看论文
+rec 9 rec1-面板; panel; hover "恢复 写代码"; sleep 0.5; hover "恢复 看论文"; sleep 0.5; click 保存当前布局; sleep 0.8; $B/Mouse key 36 0 0; sleep 0.4; hover "恢复 写代码"; click 删除; sleep 0.8; $B/Mouse cmd 6 0; sleep 0.8; $B/Mouse key 53 0 0; wait
+rec 6 rec2-恢复和摆法; panel; click "恢复 写代码"; sleep 1.5; panel; click 右半边; sleep 0.8; click 左上角; sleep 0.8; $B/Mouse key 53 0 0; wait
+mess; $B/Ctl raise Beta; sleep 0.5; rec 6 rec3-fn; $B/Mouse fndown 0 0; sleep 0.5; $B/Mouse glide 400 74 700 200 750 450 300 250; sleep 0.8; $B/Mouse fnup 0 0; wait
 # 10. 真软件：Safari、终端、文本编辑、访达
 for a in Alpha Beta Gamma Delta; do pkill -x $a; done
 R="com.apple.Safari com.apple.Terminal com.apple.TextEdit com.apple.finder"

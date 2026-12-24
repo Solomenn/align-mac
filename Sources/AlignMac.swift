@@ -6,6 +6,7 @@
 //   WindowTabs                        整组一起摆 WindowTabs 合成一组的窗口
 //   Restorer                          照一个布局把窗口摆回去
 //   Place、adjust()                   把当前窗口摆成半屏、三分之一屏等
+//   Motion、Glide                     动画：淡入淡出、按下缩小、窗口挪动时滑过去的影子
 //   Zones                             按住 fn 出现虚线框，把窗口拖进去松手，窗口就变成那个框的位置和大小
 //   CardView、PlaceButton、Panel      点菜单栏图标弹出来的面板
 //   AppDelegate                       菜单栏图标、快捷键 ⌃⌥L、启动
@@ -340,6 +341,105 @@ enum WindowTabs {
     }
 }
 
+// MARK: - 动画
+
+@MainActor
+enum Motion {
+    // 用户在系统设置里打开了"减弱动态效果"：只淡入淡出，不移动、不缩放
+    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)     // 开头快，收尾慢
+
+    // 在 seconds 秒里，把 body 里用 animator() 改的东西平滑地变过去，变完执行 done
+    static func run(_ seconds: Double, _ body: () -> Void, done: @escaping @MainActor () -> Void = {}) {
+        NSAnimationContext.runAnimationGroup({ c in
+            c.duration = seconds
+            c.timingFunction = ease
+            c.allowsImplicitAnimation = false
+            body()
+        }, completionHandler: { MainActor.assumeIsolated { done() } })
+    }
+
+    // 以图层中心为准缩放 k 倍
+    static func scale(_ l: CALayer, _ k: CGFloat) -> CATransform3D {
+        let x = (0.5 - l.anchorPoint.x) * l.bounds.width, y = (0.5 - l.anchorPoint.y) * l.bounds.height
+        return CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), k, k, 1), -x, -y, 0)
+    }
+
+    // 带一点弹性的动画：图层的 key 这个属性从 from 变到 to
+    static func spring(_ key: String, from: Any?, to: Any?, seconds: Double = 0.35) -> CASpringAnimation {
+        let a = CASpringAnimation(perceptualDuration: seconds, bounce: 0.18)
+        a.keyPath = key
+        a.fromValue = from
+        a.toValue = to
+        a.duration = a.settlingDuration
+        return a
+    }
+
+    static func mix(_ a: NSColor, _ b: NSColor, _ k: CGFloat) -> NSColor {
+        guard k > 0, let x = a.usingColorSpace(.sRGB), let y = b.usingColorSpace(.sRGB) else { return a }
+        return x.blended(withFraction: min(1, k), of: y) ?? b
+    }
+}
+
+// 窗口挪动时的影子：一块半透明的圆角矩形，从窗口原来的位置滑到新位置，滑到了就淡掉
+//   窗口是别的程序的，没法让它每一帧都平滑地挪；影子由 AlignMac 自己画，不会卡
+@MainActor
+enum Glide {
+    static let lead = 0.09      // 影子先走这么多秒，窗口再挪过去
+
+    // moves：每个窗口从哪里到哪里，左上角为原点。位置大小没变的不画
+    static func show(_ moves: [(from: CGRect, to: CGRect)]) {
+        let moves = moves.filter { !near($0.from, $0.to) }
+        guard !Motion.reduced, !moves.isEmpty else { return }
+        for s in NSScreen.screens where moves.contains(where: { flip(s.frame).intersects($0.from) || flip(s.frame).intersects($0.to) }) {
+            let p = overlay(s)
+            guard let root = p.contentView?.layer else { continue }
+            for m in moves {
+                let a = flip(m.from).offsetBy(dx: -s.frame.minX, dy: -s.frame.minY), b = flip(m.to).offsetBy(dx: -s.frame.minX, dy: -s.frame.minY)
+                let l = CALayer()
+                l.frame = b
+                l.cornerRadius = 12
+                l.cornerCurve = .continuous
+                l.backgroundColor = NSColor.white.withAlphaComponent(0.22).cgColor
+                l.borderColor = NSColor.white.withAlphaComponent(0.65).cgColor
+                l.borderWidth = 1.5
+                l.shadowOpacity = 0.3
+                l.shadowRadius = 18
+                l.shadowOffset = CGSize(width: 0, height: -6)
+                l.opacity = 0
+                root.addSublayer(l)
+                l.add(Motion.spring("position", from: CGPoint(x: a.midX, y: a.midY), to: CGPoint(x: b.midX, y: b.midY), seconds: 0.3), forKey: "position")
+                l.add(Motion.spring("bounds.size", from: a.size, to: b.size, seconds: 0.3), forKey: "size")
+                let fade = CAKeyframeAnimation(keyPath: "opacity")
+                fade.values = [0, 1, 1, 0]
+                fade.keyTimes = [0, 0.12, 0.5, 1]
+                fade.duration = 0.5
+                l.add(fade, forKey: "opacity")
+            }
+            p.orderFrontRegardless()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { MainActor.assumeIsolated { p.orderOut(nil) } }
+        }
+    }
+
+    // 盖住屏幕 s 的透明窗口，鼠标点得穿
+    static func overlay(_ s: NSScreen) -> NSPanel {
+        let p = NSPanel(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .popUpMenu
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = false
+        p.ignoresMouseEvents = true
+        p.isReleasedWhenClosed = false
+        p.animationBehavior = .none
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        let v = NSView(frame: NSRect(origin: .zero, size: s.frame.size))
+        v.wantsLayer = true
+        p.contentView = v
+        p.setFrame(s.frame, display: true)
+        return p
+    }
+}
+
 // MARK: - 屏幕上的一句提示
 
 // 在屏幕下方显示一句话，鼠标点得穿；seconds 秒后自己消失，seconds 是 nil 时一直显示到调用 hide()
@@ -375,8 +475,14 @@ enum Hint {
         p.contentView = back
         let s = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.screens.first
         let v = s?.visibleFrame ?? .zero
-        p.setFrameOrigin(NSPoint(x: v.midX - box.width / 2, y: v.minY + 60))
+        let at = NSPoint(x: v.midX - box.width / 2, y: v.minY + 60)
+        p.setFrameOrigin(NSPoint(x: at.x, y: at.y - (Motion.reduced ? 0 : 10)))
+        p.alphaValue = 0
         p.orderFrontRegardless()
+        Motion.run(0.25) {
+            p.animator().alphaValue = 1
+            p.animator().setFrame(NSRect(origin: at, size: box.size), display: true)
+        }
         panel = p
         guard let seconds else { return }
         let me = count
@@ -385,8 +491,9 @@ enum Hint {
 
     static func hide() {
         count += 1
-        panel?.orderOut(nil)
+        guard let p = panel else { return }
         panel = nil
+        Motion.run(0.15, { p.animator().alphaValue = 0 }, done: { p.orderOut(nil) })
     }
 }
 
@@ -668,8 +775,17 @@ func moveGroup(_ w: Live, _ r: CGRect) -> Bool {
 
 @MainActor
 func adjust(_ w: Live, _ place: Place) {
-    if let r = spot(w, place), moveGroup(w, r) { return }
-    if let r = adjustOnce(w, place) { settle(w, r) }
+    guard let r = spot(w, place), let f = axFrame(w.element) else { return }
+    Glide.show([(f, r)])
+    adjustCount += 1
+    let me = adjustCount
+    DispatchQueue.main.asyncAfter(deadline: .now() + Glide.lead) {
+        MainActor.assumeIsolated {
+            guard me == adjustCount else { return }     // 又点了别的摆法，这次不挪了
+            if moveGroup(w, r) { return }
+            if let r = adjustOnce(w, place) { settle(w, r) }
+        }
+    }
 }
 
 // 按 place 这种摆法，窗口 w 该在哪里、多大
@@ -701,25 +817,68 @@ func adjustOnce(_ w: Live, _ place: Place) -> CGRect? {
 
 // MARK: - 按住 fn 拖窗口，拖进虚线框
 
-// 盖住一个屏幕的透明窗口，只画虚线框，鼠标点得穿
+// 一个屏幕上的全部虚线框
 @MainActor
 final class ZoneView: NSView {
-    var zones: [NSRect] = []        // 以这个屏幕左下角为原点
-    var hot: NSRect? { didSet { if hot != oldValue { needsDisplay = true } } }     // 松手就会放进去的那个框
-    override func draw(_ dirtyRect: NSRect) {
+    private var boxes: [(rect: NSRect, base: CAShapeLayer, dash: CAShapeLayer)] = []
+    // 松手就会放进去的那个框；以这个屏幕左下角为原点
+    var hot: NSRect? { didSet { if hot != oldValue { for b in boxes { paint(b, b.rect == hot) } } } }
+
+    init(frame: NSRect, zones: [NSRect]) {
+        super.init(frame: frame)
+        wantsLayer = true
         for z in zones.sorted(by: { $0.width * $0.height > $1.width * $1.height }) {
-            let p = NSBezierPath(roundedRect: z.insetBy(dx: 3, dy: 3), xRadius: 12, yRadius: 12)
-            NSColor.controlAccentColor.withAlphaComponent(z == hot ? 0.35 : 0.06).setFill()
-            p.fill()
+            let path = CGPath(roundedRect: CGRect(origin: .zero, size: z.size).insetBy(dx: 3, dy: 3), cornerWidth: 12, cornerHeight: 12, transform: nil)
+            func shape() -> CAShapeLayer {
+                let l = CAShapeLayer()
+                l.frame = z
+                l.path = path
+                layer?.addSublayer(l)
+                return l
+            }
             // 先画一圈深色实线垫底，浅色窗口、深色窗口上都看得清虚线
-            p.lineWidth = 4
-            NSColor.black.withAlphaComponent(0.25).setStroke()
-            p.stroke()
-            p.lineWidth = 2.5
-            p.setLineDash([9, 6], count: 2, phase: 0)
-            (z == hot ? NSColor.controlAccentColor : NSColor.white).setStroke()
-            p.stroke()
+            let base = shape()
+            base.lineWidth = 4
+            base.strokeColor = NSColor.black.withAlphaComponent(0.25).cgColor
+            let dash = shape()
+            dash.fillColor = nil
+            dash.lineWidth = 2.5
+            dash.lineDashPattern = [9, 6]
+            paint((z, base, dash), false)
+            boxes.append((z, base, dash))
+            // 出现时从 0.97 倍轻轻弹到原大小
+            if !Motion.reduced {
+                for l in [base, dash] { l.add(Motion.spring("transform", from: Motion.scale(l, 0.97), to: CATransform3DIdentity), forKey: "in") }
+            }
         }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    private func paint(_ b: (rect: NSRect, base: CAShapeLayer, dash: CAShapeLayer), _ on: Bool) {
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.18)
+        b.base.fillColor = NSColor.controlAccentColor.withAlphaComponent(on ? 0.35 : 0.06).cgColor
+        b.dash.strokeColor = (on ? NSColor.controlAccentColor : NSColor.white).cgColor
+        CATransaction.commit()
+        // 变蓝的框：虚线沿着边慢慢流动
+        if on, !Motion.reduced {
+            let flow = CABasicAnimation(keyPath: "lineDashPhase")
+            flow.fromValue = 0
+            flow.toValue = -15
+            flow.duration = 0.6
+            flow.repeatCount = .infinity
+            b.dash.add(flow, forKey: "flow")
+        } else { b.dash.removeAnimation(forKey: "flow") }
+    }
+
+    // 窗口放进 rect 这个框了：框亮一下再暗下去
+    func landed(_ rect: NSRect) {
+        guard let b = boxes.first(where: { $0.rect == rect }) else { return }
+        let a = CAKeyframeAnimation(keyPath: "fillColor")
+        a.values = [0.35, 0.55, 0.06].map { NSColor.controlAccentColor.withAlphaComponent($0).cgColor }
+        a.keyTimes = [0, 0.25, 1]
+        a.duration = 0.45
+        b.base.add(a, forKey: "landed")
     }
 }
 
@@ -784,20 +943,11 @@ final class Zones {
         zones = []
         for r in l.windows.map({ target(of: $0) }) where !zones.contains(where: { near($0, r) }) { zones.append(r) }
         for s in NSScreen.screens {
-            let p = NSPanel(contentRect: s.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            p.level = .popUpMenu
-            p.isOpaque = false
-            p.backgroundColor = .clear
-            p.hasShadow = false
-            p.ignoresMouseEvents = true
-            p.isReleasedWhenClosed = false
-            p.animationBehavior = .none
-            p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-            let v = ZoneView(frame: NSRect(origin: .zero, size: s.frame.size))
-            v.zones = zones.map { flip($0).offsetBy(dx: -s.frame.minX, dy: -s.frame.minY) }
-            p.contentView = v
-            p.setFrame(s.frame, display: true)
+            let p = Glide.overlay(s)
+            p.contentView = ZoneView(frame: NSRect(origin: .zero, size: s.frame.size), zones: zones.map { flip($0).offsetBy(dx: -s.frame.minX, dy: -s.frame.minY) })
+            p.alphaValue = 0
             p.orderFrontRegardless()
+            Motion.run(0.16) { p.animator().alphaValue = 1 }
             overlays.append(p)
         }
         wasDown = NSEvent.pressedMouseButtons & 1 != 0
@@ -811,7 +961,7 @@ final class Zones {
         if hinting { Hint.hide(); hinting = false }
         timer?.invalidate()
         timer = nil
-        overlays.forEach { $0.orderOut(nil) }
+        for p in overlays { Motion.run(0.14, { p.animator().alphaValue = 0 }, done: { p.orderOut(nil) }) }
         overlays = []
     }
 
@@ -839,8 +989,10 @@ final class Zones {
         guard !down else { return }
         grabbed = nil
         guard let zone else { return }
-        // 松手后等 0.05 秒，系统把窗口放下了再摆
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+        for p in overlays { (p.contentView as? ZoneView)?.landed(flip(zone).offsetBy(dx: -p.frame.minX, dy: -p.frame.minY)) }
+        Glide.show([(now, zone)])
+        // 松手后等一小会儿，系统把窗口放下了、影子也走出去了，再摆窗口
+        DispatchQueue.main.asyncAfter(deadline: .now() + Glide.lead) {
             MainActor.assumeIsolated {
                 guard let w = liveWindows(g.pid).first(where: { $0.id == g.id }) else { return }
                 if let old = saved(w, g.frame) { self.store.willMove([old]) }
@@ -892,7 +1044,32 @@ final class AppIcon: NSView {
 // 能点的方块：鼠标移上去变亮，点一下执行 onClick
 @MainActor
 class Tile: NSView {
-    var hovering = false { didSet { if hovering != oldValue { needsDisplay = true; hoverChanged() } } }
+    var hovering = false {
+        didSet {
+            guard hovering != oldValue else { return }
+            Motion.run(hovering ? 0.12 : 0.22) { animator().glow = hovering ? 1 : 0 }
+            hoverChanged()
+        }
+    }
+    // 有多亮：0 是平时，1 是鼠标在上面；中间的值是正在变亮或变暗
+    @objc dynamic var glow: CGFloat = 0 { didSet { needsDisplay = true } }
+    override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
+        key == "glow" ? CABasicAnimation() : super.defaultAnimation(forKey: key)
+    }
+    override init(frame: NSRect) { super.init(frame: frame); wantsLayer = true }
+    required init?(coder: NSCoder) { fatalError() }
+
+    // 按下去缩小一点，松开弹回来
+    func press(_ on: Bool) {
+        guard !Motion.reduced, let l = layer else { return }
+        let to = on ? Motion.scale(l, 0.95) : CATransform3DIdentity
+        let from = l.presentation()?.transform ?? l.transform
+        l.add(Motion.spring("transform", from: from, to: to, seconds: on ? 0.15 : 0.3), forKey: "press")
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        l.transform = to
+        CATransaction.commit()
+    }
     var onClick: () -> Void = {}
     private var area: NSTrackingArea?
     func hoverChanged() {}
@@ -908,8 +1085,8 @@ class Tile: NSView {
     }
     override func mouseEntered(with event: NSEvent) { hovering = true }
     override func mouseExited(with event: NSEvent) { hovering = false }
-    override func mouseDown(with event: NSEvent) {}
-    override func mouseUp(with event: NSEvent) { if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick() } }
+    override func mouseDown(with event: NSEvent) { press(true) }
+    override func mouseUp(with event: NSEvent) { press(false); if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick() } }
 
     func describe(_ label: String) {
         toolTip = label
@@ -934,12 +1111,12 @@ final class IconButton: Tile {
     }
     required init?(coder: NSCoder) { fatalError() }
     override func draw(_ dirtyRect: NSRect) {
-        if hovering {
-            NSColor.labelColor.withAlphaComponent(0.1).setFill()
+        if glow > 0 {
+            NSColor.labelColor.withAlphaComponent(0.1 * glow).setFill()
             NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1)).fill()
         }
         let c = NSImage.SymbolConfiguration(pointSize: size, weight: .medium)
-            .applying(.init(paletteColors: [hovering ? .controlAccentColor : .labelColor]))
+            .applying(.init(paletteColors: [Motion.mix(.labelColor, .controlAccentColor, glow)]))
         guard let i = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(c) else { return }
         i.draw(in: NSRect(x: bounds.midX - i.size.width / 2, y: bounds.midY - i.size.height / 2, width: i.size.width, height: i.size.height),
                from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -958,12 +1135,12 @@ final class PlaceButton: Tile {
     }
     required init?(coder: NSCoder) { fatalError() }
     override func draw(_ dirtyRect: NSRect) {
-        if hovering {
-            NSColor.labelColor.withAlphaComponent(0.1).setFill()
+        if glow > 0 {
+            NSColor.labelColor.withAlphaComponent(0.1 * glow).setFill()
             NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 7, yRadius: 7).fill()
         }
         let s = NSRect(x: bounds.midX - 13, y: bounds.midY - 9, width: 26, height: 18)
-        let color = hovering ? NSColor.controlAccentColor : NSColor.labelColor.withAlphaComponent(0.75)
+        let color = Motion.mix(NSColor.labelColor.withAlphaComponent(0.75), .controlAccentColor, glow)
         color.setStroke()
         let edge = NSBezierPath(roundedRect: s.insetBy(dx: 0.6, dy: 0.6), xRadius: 4, yRadius: 4)
         edge.lineWidth = 1.2
@@ -983,7 +1160,8 @@ final class PlaceButton: Tile {
 final class CardView: Tile, NSTextFieldDelegate {
     static let size = NSSize(width: 114, height: 102)
     static let thumb = NSRect(x: 0, y: 0, width: 114, height: 74)
-    private let layout_: Layout?        // nil：第一张"+"卡片
+    var leaving = false                 // 这个布局删掉了，卡片正在消失，点它没反应
+    let layout_: Layout?                // nil：第一张"+"卡片
     private let isCurrent: Bool
     private let tips: [NSString]        // 鼠标停在缩略图、名字、"fn"上时显示的说明
     let field = NSTextField(labelWithString: "")
@@ -1027,16 +1205,27 @@ final class CardView: Tile, NSTextFieldDelegate {
     override func hoverChanged() { layoutName() }
     private func layoutName() {
         let on = hovering && !editing && !buttons.isEmpty
-        buttons.forEach { $0.isHidden = !on }
+        for b in buttons where on == b.isHidden || on != (b.alphaValue > 0) {
+            if on { if b.isHidden { b.alphaValue = 0 }; b.isHidden = false }
+            Motion.run(0.15, { b.animator().alphaValue = on ? 1 : 0 }, done: { [weak self, weak b] in
+                guard let self else { return }
+                if !(self.hovering && !self.editing) { b?.isHidden = true }
+            })
+        }
         field.frame.size.width = on ? 66 : 114
     }
 
     // 名字没在编辑时，点在名字上算点在卡片上
     override func hitTest(_ point: NSPoint) -> NSView? {
+        if leaving { return nil }
         let v = super.hitTest(point)
         return v === field && !editing ? self : v
     }
+    override func mouseDown(with event: NSEvent) {
+        if layout_ == nil || convert(event.locationInWindow, from: nil).y <= CardView.thumb.maxY { press(true) }
+    }
     override func mouseUp(with event: NSEvent) {
+        press(false)
         let p = convert(event.locationInWindow, from: nil)
         guard bounds.contains(p) else { return }
         if layout_ != nil, p.y > CardView.thumb.maxY { edit() } else { onClick() }
@@ -1074,15 +1263,15 @@ final class CardView: Tile, NSTextFieldDelegate {
     override func draw(_ dirtyRect: NSRect) {
         let box = CardView.thumb
         let back = NSBezierPath(roundedRect: box.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
-        NSColor.labelColor.withAlphaComponent(hovering ? 0.12 : 0.06).setFill()
+        NSColor.labelColor.withAlphaComponent(0.06 + 0.06 * glow).setFill()
         back.fill()
-        if hovering {
-            NSColor.controlAccentColor.setStroke()
+        if glow > 0 {
+            NSColor.controlAccentColor.withAlphaComponent(glow).setStroke()
             back.lineWidth = 1.5
             back.stroke()
         }
         guard let l = layout_ else {
-            let c = NSImage.SymbolConfiguration(pointSize: 22, weight: .regular).applying(.init(paletteColors: [hovering ? .controlAccentColor : .secondaryLabelColor]))
+            let c = NSImage.SymbolConfiguration(pointSize: 22, weight: .regular).applying(.init(paletteColors: [Motion.mix(.secondaryLabelColor, .controlAccentColor, glow)]))
             if let i = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?.withSymbolConfiguration(c) {
                 i.draw(in: NSRect(x: box.midX - i.size.width / 2, y: box.midY - i.size.height / 2, width: i.size.width, height: i.size.height),
                        from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -1143,6 +1332,7 @@ final class Panel: NSPanel {
     private var asked = false                   // 问到了没有
     private var askCount = 0
     private weak var titleLabel: NSTextField?
+    private var shown: [UUID: CardView] = [:]   // 面板里每个布局的卡片
     var iconRect: () -> NSRect? = { nil }   // 菜单栏图标的位置
 
     init(_ s: Store) {
@@ -1175,22 +1365,39 @@ final class Panel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
 
+    private var rest = NSRect(x: 0, y: 0, width: 376, height: 200)  // 面板停稳时的位置和大小；动画播到一半时 frame 不等于它
+    private var closing = false             // 正在淡出
+    private var fadeCount = 0
+    var isOpen: Bool { isVisible && !closing }
+
     // 弹出来：below 是菜单栏图标的位置（左下角为原点），面板挂在它下面；没给就以鼠标为中心
     //   面板马上出来，不等最前面的程序回答"当前窗口是哪个"（程序正卡着时要等一秒多）；回答到了再补上窗口的标题
     func open(below: NSRect?) {
         focused = nil
         asked = false
+        let was = isOpen
         rebuild()
         askTarget()
         let mouse = NSEvent.mouseLocation
         let at = below.map { NSPoint(x: $0.midX, y: $0.minY) } ?? mouse
         let s = NSScreen.screens.first { NSMouseInRect(at, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
         let v = s.visibleFrame.insetBy(dx: 8, dy: 8)
-        var top = below.map { $0.minY - 6 } ?? mouse.y + frame.height / 2
-        top = max(min(top, v.maxY), v.minY + frame.height)
-        let x = max(v.minX, min(at.x - frame.width / 2, v.maxX - frame.width))
-        setFrameOrigin(NSPoint(x: x, y: top - frame.height))
+        var top = below.map { $0.minY - 6 } ?? mouse.y + rest.height / 2
+        top = max(min(top, v.maxY), v.minY + rest.height)
+        rest.origin = NSPoint(x: max(v.minX, min(at.x - rest.width / 2, v.maxX - rest.width)), y: top - rest.height)
+        // 从菜单栏图标弹出来 → 往下滑 10 像素到位；用快捷键弹出来 → 往上滑 10 像素到位；同时淡入
+        fadeCount += 1
+        closing = false
+        ignoresMouseEvents = false
+        if !was {
+            alphaValue = 0
+            setFrame(rest.offsetBy(dx: 0, dy: Motion.reduced ? 0 : below == nil ? -10 : 10), display: true)
+        }
         makeKeyAndOrderFront(nil)
+        Motion.run(0.22) {
+            animator().alphaValue = 1
+            animator().setFrame(rest, display: true)
+        }
         // 点面板外面 → 收起
         if outside == nil {
             outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -1208,7 +1415,7 @@ final class Panel: NSPanel {
                 guard trusted(), let self else { return }
                 self.trustTimer?.invalidate()
                 self.trustTimer = nil
-                if self.isVisible { self.rebuild(); self.askTarget() } else { self.open(below: self.iconRect()) }
+                if self.isOpen { self.rebuild(); self.askTarget() } else { self.open(below: self.iconRect()) }
             }
         }
     }
@@ -1226,7 +1433,7 @@ final class Panel: NSPanel {
                     guard me == self.askCount else { return }
                     self.asked = true
                     self.focused = w.map { ($0, title) }
-                    if w == nil { if self.isVisible, !(self.firstResponder is NSText) { self.rebuild() } } else { self.titleLabel?.stringValue = title.isEmpty ? app.localizedName ?? "" : title }
+                    if w == nil { if self.isOpen, !(self.firstResponder is NSText) { self.rebuild() } } else { self.titleLabel?.stringValue = title.isEmpty ? app.localizedName ?? "" : title }
                 }
             }
         }
@@ -1235,7 +1442,16 @@ final class Panel: NSPanel {
     func dismiss() {
         makeFirstResponder(nil)     // 正在改的名字先存下来
         if let o = outside { NSEvent.removeMonitor(o); outside = nil }
-        orderOut(nil)
+        guard isOpen else { return }
+        closing = true
+        ignoresMouseEvents = true       // 淡出时点得穿
+        fadeCount += 1
+        let me = fadeCount
+        Motion.run(0.13, { animator().alphaValue = 0 }, done: { [weak self] in
+            guard let self, me == self.fadeCount else { return }     // 淡出到一半又打开了
+            self.closing = false
+            self.orderOut(nil)
+        })
     }
 
     override func cancelOperation(_ sender: Any?) { dismiss() }     // esc
@@ -1269,27 +1485,38 @@ final class Panel: NSPanel {
                 return
             }
             let r = target(of: o)
+            if let f = axFrame(w.element) { Glide.show([(f, r)]) }
             if moveGroup(w, r) { return }
             move(w, r)
             settle(w, r)
         } else {
             dismiss()
+            glide(snapshot(), old)
             restorer.putBack(old, minimized: minimized, hidden: hidden)
         }
+    }
+
+    // 屏幕上的窗口 now 要挪到 to 记着的位置：同一个窗口（编号一样）画一块滑过去的影子
+    private func glide(_ now: [SavedWindow], _ to: [SavedWindow]) {
+        Glide.show(to.compactMap { t in now.first { $0.windowID == t.windowID && $0.pid == t.pid }.map { ($0.frame, target(of: t)) } })
     }
 
     // 恢复布局 l；先记下所有窗口现在的样子，⌘Z 能回来
     private func restore(_ l: Layout) {
         let apps = Set(l.windows.map { $0.bundle }).flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
         let minimized = apps.flatMap { liveWindows($0.processIdentifier) }.filter { axValue($0.element, kAXMinimizedAttribute) as? Bool == true }
-        store.willMove(snapshot(), minimized: minimized, hidden: apps.filter { $0.isHidden })
+        let before = snapshot()
+        store.willMove(before, minimized: minimized, hidden: apps.filter { $0.isHidden })
         dismiss()
         store.setCurrent(l.id)
-        restorer.start(l)
+        glide(before, l.windows)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Glide.lead) { MainActor.assumeIsolated { self.restorer.start(l) } }
     }
 
     // 按现在的数据把面板里的东西重新摆一遍；左上角的位置不变。editID：摆完后让这个布局的名字直接进入改名状态
     private func rebuild(editID: UUID? = nil) {
+        let old = isOpen ? shown : [:]      // 重新摆之前，每个布局的卡片
+        shown = [:]
         content.subviews.forEach { $0.removeFromSuperview() }
         let pad: CGFloat = 14, width: CGFloat = 376
         var y = pad
@@ -1329,7 +1556,9 @@ final class Panel: NSPanel {
         for (i, c) in cards.enumerated() {
             c.setFrameOrigin(NSPoint(x: CGFloat(i % 3) * (CardView.size.width + 3), y: CGFloat(i / 3) * (CardView.size.height + 8)))
             grid.addSubview(c)
+            if let id = c.layout_?.id { shown[id] = c }
         }
+        settle(old, in: grid)
         let rows = CGFloat((cards.count + 2) / 3), rowH = CardView.size.height + 8
         grid.frame = NSRect(x: 0, y: 0, width: 348, height: rows * rowH - 8)
         let scroll = NSScrollView(frame: NSRect(x: pad, y: y, width: 348, height: min(rows, 3.4) * rowH - 8))
@@ -1378,6 +1607,40 @@ final class Panel: NSPanel {
         }
     }
 
+    // 卡片变了（保存、更新、删除、撤销）：old 是变之前每个布局的卡片
+    //   新的布局 → 从 0.8 倍弹出来；删掉的 → 缩小、淡掉；换了地方的 → 滑过去；窗口更新过的 → 缩略图淡入
+    private func settle(_ old: [UUID: CardView], in grid: NSView) {
+        guard !old.isEmpty || isOpen else { return }
+        for (id, c) in shown {
+            guard let l = c.layer else { continue }
+            guard let o = old[id] else {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 0
+                fade.duration = 0.2
+                l.add(fade, forKey: "opacity")
+                if !Motion.reduced { l.add(Motion.spring("transform", from: Motion.scale(l, 0.8), to: CATransform3DIdentity), forKey: "in") }
+                continue
+            }
+            let dx = o.frame.minX - c.frame.minX, dy = o.frame.minY - c.frame.minY
+            if dx != 0 || dy != 0, !Motion.reduced {
+                l.add(Motion.spring("transform", from: CATransform3DMakeTranslation(dx, dy, 0), to: CATransform3DIdentity), forKey: "slide")
+            }
+            if o.layout_?.windows.map({ $0.frame }) != c.layout_?.windows.map({ $0.frame }) {
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 0.15
+                fade.duration = 0.35
+                l.add(fade, forKey: "opacity")
+            }
+        }
+        for (id, o) in old where shown[id] == nil {
+            o.leaving = true
+            o.setAccessibilityElement(false)
+            grid.addSubview(o, positioned: .below, relativeTo: nil)
+            if !Motion.reduced, let l = o.layer { l.add(Motion.spring("transform", from: CATransform3DIdentity, to: Motion.scale(l, 0.8)), forKey: "out") }
+            Motion.run(0.18, { o.animator().alphaValue = 0 }, done: { o.removeFromSuperview() })
+        }
+    }
+
     private func finish(_ width: CGFloat, _ y: CGFloat, gearY: CGFloat?) {
         if let gearY {
             let g = IconButton("gearshape", "设置", size: 13) { [weak self] in self?.settings() }
@@ -1386,12 +1649,18 @@ final class Panel: NSPanel {
         }
         let size = NSSize(width: width, height: y + 10)
         // 顶边不动，往下变高；底边超出屏幕时整个往上挪
-        var bottom = frame.maxY - size.height
-        if isVisible, let v = screen?.visibleFrame { bottom = max(bottom, v.minY + 8) }
-        setFrame(NSRect(x: frame.minX, y: bottom, width: size.width, height: size.height), display: true)
-        glass.frame = NSRect(origin: .zero, size: size)
-        content.frame = glass.bounds
-        invalidateShadow()
+        var bottom = rest.maxY - size.height
+        if isOpen, let v = screen?.visibleFrame { bottom = max(bottom, v.minY + 8) }
+        let to = NSRect(x: rest.minX, y: bottom, width: size.width, height: size.height)
+        let changed = to != rest
+        rest = to
+        content.setFrameSize(size)
+        if isOpen, changed, !Motion.reduced {
+            Motion.run(0.24, { animator().setFrame(to, display: true) }, done: { [weak self] in self?.invalidateShadow() })
+        } else if !isOpen || changed {
+            setFrame(to, display: true)
+            invalidateShadow()
+        }
     }
 
     private func current() -> NSRunningApplication? {
@@ -1492,14 +1761,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func iconRect() -> NSRect? { status?.button?.window?.frame }
 
     @objc private func clickIcon() {
-        if panel.isVisible { panel.dismiss() } else { panel.open(below: iconRect()) }
+        if panel.isOpen { panel.dismiss() } else { panel.open(below: iconRect()) }
     }
 
     // ⌃⌥L：在鼠标的位置弹出面板，再按一次收起
     private func registerHotKey() {
         hotKeyAction = { [weak self] in
             guard let self else { return }
-            if self.panel.isVisible { self.panel.dismiss() } else { self.panel.open(below: nil) }
+            if self.panel.isOpen { self.panel.dismiss() } else { self.panel.open(below: nil) }
         }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
