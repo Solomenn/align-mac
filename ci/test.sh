@@ -117,7 +117,7 @@ save 写代码; W0=$($B/Ctl list); panel; click 左半边; sleep 1; ok "左半�
 $B/Mouse cmd 6 0; check "⌘Z 把窗口挪回去" "$W0" 1.2; ok "⌘Z 没有删布局" "$(names)" 写代码; ok "⌘Z 后面板还在" "$(opened)" yes; $B/Mouse key 53 0 0
 mess; $B/Ctl minimize Beta; sleep 1.2; W1=$($B/Ctl list); panel; click "恢复 写代码"; check "恢复" "$W0" 3
 panel; $B/Mouse cmd 6 0; check "⌘Z 把恢复布局前的窗口都挪回去" "$W1" 3; shot 51-撤销恢复后; ok "撤销恢复不动布局" "$(names)" 写代码
-panel; hover "恢复 写代码"; PT=($(find_ "恢复 写代码")); shot 52-鼠标在卡片上; sleep 1.5; shot 53-停在缩略图上; $B/Mouse hover $((PT[0]-30)) $((PT[1]+40)); sleep 2; shot 54-停在名字上; $B/Mouse hover $((PT[0]+46)) $((PT[1]+40)); sleep 2; shot 55-停在删除上
+panel; hover "恢复 写代码"; PT=($(find_ "恢复 写代码")); shot 52-鼠标在卡片上; sleep 4; shot 53-停在缩略图上; $B/Mouse hover $((PT[0]-30)) $((PT[1]+40)); sleep 4; shot 54-停在名字上; $B/Mouse hover $((PT[0]+46)) $((PT[1]+40)); sleep 4; shot 55-停在删除上
 $B/Mouse click $((PT[0]+20)) $((PT[1]+26)); check "按钮上面 3 像素点偏了，窗口不动" "$W1" 1.5; shot 56-点偏了; $B/Mouse key 53 0 0; $B/Mouse key 53 0 0
 panel; click "恢复 写代码"; sleep 3; $B/Ctl close "Alpha 2"; sleep 0.6; panel; click "恢复 写代码"; sleep 1.2; shot 57-少一个窗口; ok "提示少了哪个窗口" "$([ "$(find_ '没找到这些窗口：Alpha 2')" = none ] && echo no || echo yes)" yes
 sleep 4.5; ok "提示自己消失" "$(find_ '没找到这些窗口：Alpha 2')" none

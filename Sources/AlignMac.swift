@@ -769,7 +769,7 @@ final class Zones {
     private func show() {
         guard timer == nil else { return }
         guard let l = store.current else {
-            Hint.show("还没有布局。按 ⌃⌥L 打开 AlignMac，点“+”保存一个，再按住 fn 就有虚线框了", seconds: nil)
+            Hint.show("还没有布局。先按 ⌃⌥L，点“+”保存一个", seconds: nil)
             hinting = true
             return
         }
@@ -876,13 +876,17 @@ final class AppIcon: NSView {
 class Tile: NSView {
     var hovering = false { didSet { if hovering != oldValue { needsDisplay = true; hoverChanged() } } }
     var onClick: () -> Void = {}
+    private var area: NSTrackingArea?
     func hoverChanged() {}
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        // 只换掉自己加的那块：系统显示说明文字也靠这种区域，全删掉的话说明就出不来了
+        if let a = area { removeTrackingArea(a) }
+        let a = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self)
+        addTrackingArea(a)
+        area = a
     }
     override func mouseEntered(with event: NSEvent) { hovering = true }
     override func mouseExited(with event: NSEvent) { hovering = false }
