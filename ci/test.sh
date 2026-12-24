@@ -122,12 +122,14 @@ if [ -d /Applications/WindowTabs.app ]; then
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
   group() {
     $B/Mouse glide 600 337 100 87; sleep 2; shot 25-合成一组$1; W=$($B/Ctl list); say "合组后$1：$(echo "$W" | tr '\n' ';')"
-    save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); $B/Mouse glide 300 $Y 400 $((Y+180)); sleep 2; shot 26-拖走整组$1; say "拖走后$1：$($B/Ctl list | tr '\n' ';')"
+    save 分组$1; Y=$(( $(echo "$W" | grep Beta | cut -d" " -f3) + 14 )); $B/Mouse glide 300 $Y 400 $((Y+180)); sleep 1.5; read -r _ GX GY GW GH <<< "$($B/Ctl list | grep Beta)"; $B/Mouse glide $((GX+GW-2)) $((GY+GH-2)) $((GX+GW-120)) $((GY+GH-90)); sleep 2; shot 26-拖走整组$1; say "拖走并缩小后$1：$($B/Ctl list | tr '\n' ';')"
     panel; click "恢复 分组$1"; check "WindowTabs 合组的窗口恢复$1" "$W" 4; shot 27-合组恢复后$1
     $B/Ctl raise "Alpha 1"; sleep 1.5; G=$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u); ok "合组恢复后换标签，位置还对$1" "$(same "x $G" "x $(echo "$W" | grep Beta | cut -d" " -f2-)")" yes
     panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; ok "合组的两个窗口一起到右半边$1" "$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u | wc -l | tr -d " ")" 1; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
+    $B/Mouse hover 333 222; panel; click "恢复 分组$1"; check "右半边之后再恢复组的大小" "$W" 4
+    osascript -e "quit app id \"com.solomenn.dummy.Beta\""; sleep 1.5; panel; click "恢复 分组$1"; check "组里的程序退出后恢复" "$W" 9; shot 29-组里的程序退出后恢复
   }
-  group 原版; sed -i "" "/^FAIL.*原版/s/^FAIL/已知/" "$S/result.txt"
+  group
   cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
 # 10. 真软件：Safari、终端、文本编辑、访达

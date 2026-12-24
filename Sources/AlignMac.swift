@@ -3,6 +3,7 @@
 //   Layout、SavedWindow、SavedScreen  存进硬盘的数据
 //   Store                             读写 ~/Library/Application Support/AlignMac/layouts.json
 //   snapshot()                        把屏幕上现在的窗口记成一个布局
+//   WindowTabs                        整组一起摆 WindowTabs 合成一组的窗口
 //   Restorer                          照一个布局把窗口摆回去
 //   Place、adjust()                   把当前窗口摆成半屏、三分之一屏等
 //   CardView、PlaceButton、Panel      点菜单栏图标弹出来的面板
@@ -169,13 +170,7 @@ struct Live {
     var title: String { axValue(element, kAXTitleAttribute) as? String ?? "" }
 }
 
-// 把窗口 w 摆到 r。先告诉 WindowTabs 一声：它给每一组窗口记着一个位置，不告诉它的话，它会把同组的窗口拉回原来的位置
-//   通知里的文字是"窗口编号 x y 宽 高"；没装 WindowTabs 时没人收，不影响什么
-func move(_ w: Live, _ r: CGRect) {
-    DistributedNotificationCenter.default().postNotificationName(Notification.Name("com.solomenn.alignmac.place"),
-        object: "\(w.id) \(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))", userInfo: nil, deliverImmediately: true)
-    axSetFrame(w.element, pid: w.pid, r)
-}
+func move(_ w: Live, _ r: CGRect) { axSetFrame(w.element, pid: w.pid, r) }
 
 // 一个程序现在的普通窗口（菜单、弹出框、全屏的窗口不算；最小化的算）
 func liveWindows(_ pid: pid_t) -> [Live] {
@@ -209,6 +204,92 @@ func snapshot() -> [SavedWindow] {
               let bundle = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier else { return nil }
         return SavedWindow(bundle: bundle, title: w.title, windowID: o.id, pid: o.pid, frame: f,
                            screen: SavedScreen(uuid: s.uuid, frame: flip(s.frame)))
+    }
+}
+
+// MARK: - WindowTabs 合成一组的窗口
+
+// WindowTabs 给每一组窗口记着一个位置和大小，只有用户用鼠标改了组里最前面的窗口，才让整组跟着变；
+//   别的程序直接挪组里的窗口，WindowTabs 会把后面的窗口拉回原来的位置
+// 所以摆一组窗口时按顺序做：
+//   1. 把组里最前面的窗口提到所有窗口前面
+//   2. 在这个窗口上盖一个看不见的小方块（AlignMac 自己的窗口），鼠标点小方块一下，再回到原处
+//      → WindowTabs 认为用户刚按过这个窗口；点击落在小方块上，窗口里的内容收不到
+//   3. 把这个窗口摆到新位置 → WindowTabs 把整组都摆到新位置、变成新大小
+@MainActor var coverClickedAt = Date.distantPast      // 上次点小方块的时间
+
+@MainActor
+enum WindowTabs {
+    // 现在的每一组窗口（窗口编号），只算在屏幕上的、凑够 2 个的；没开 WindowTabs 时是空的
+    static func groups() -> [[CGWindowID]] {
+        let app = "com.solomenn.windowtabs"
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: app).isEmpty else { return [] }
+        CFPreferencesAppSynchronize(app as CFString)
+        let saved = CFPreferencesCopyAppValue("savedGroups" as CFString, app as CFString) as? [[Int]] ?? []
+        let shown = Set(onScreen().map { $0.id })
+        return saved.map { $0.map { CGWindowID($0) }.filter { shown.contains($0) } }.filter { $0.count > 1 }
+    }
+
+    // 窗口 id 现在在哪、多大
+    static func frame(_ id: CGWindowID) -> CGRect? {
+        guard let w = (CGWindowListCopyWindowInfo([.optionIncludingWindow], id) as? [[String: Any]])?.first,
+              let b = w[kCGWindowBounds as String] as? [String: Any] else { return nil }
+        return CGRect(dictionaryRepresentation: b as CFDictionary)
+    }
+
+    // 组里的窗口 members 都和 f 一样大、在同一个位置？
+    static func together(_ members: [CGWindowID], _ f: CGRect) -> Bool { members.allSatisfy { frame($0).map { near($0, f) } ?? true } }
+
+    private static let cover: NSPanel = {
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 24, height: 24), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
+        p.isOpaque = false
+        p.backgroundColor = NSColor(white: 0.5, alpha: 0.02)     // 完全透明的窗口收不到点击，留一点点颜色
+        p.hasShadow = false
+        p.isReleasedWhenClosed = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        return p
+    }()
+
+    static func pause(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
+
+    // 整组摆到 r；front 是组里最前面的窗口。没摆成就再来，最多 3 次
+    static func move(_ front: Live, _ members: [CGWindowID], to r: CGRect) async {
+        for _ in 0..<3 {
+            // 用户正按着鼠标 → 等松开
+            while NSEvent.pressedMouseButtons != 0 { await pause(0.1) }
+            if onScreen().first?.id != front.id {
+                AXUIElementSetAttributeValue(axApp(front.pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+                AXUIElementSetAttributeValue(front.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+                AXUIElementPerformAction(front.element, kAXRaiseAction as CFString)
+                await pause(0.3)     // WindowTabs 每 0.1 秒看一次哪个窗口在最前面
+            }
+            guard let f = axFrame(front.element), let s = screen(of: f) else { return }
+            let seen = f.intersection(flip(s.frame))
+            let p = CGPoint(x: seen.midX, y: seen.midY)
+            cover.setFrameOrigin(NSPoint(x: p.x - 12, y: primaryHeight() - p.y - 12))
+            cover.orderFrontRegardless()
+            await pause(0.05)
+            let back = CGEvent(source: nil)?.location ?? p
+            for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+                let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)
+                e?.flags = []
+                e?.post(tap: .cghidEventTap)
+            }
+            coverClickedAt = Date()
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: back, mouseButton: .left)?.post(tap: .cghidEventTap)
+            await pause(0.08)
+            cover.orderOut(nil)
+            // 最前面的窗口已经在 r 了，但后面的没跟上 → 先挪开一点再挪回来，WindowTabs 要看到窗口变了才动
+            if near(f, r) {
+                axSetFrame(front.element, pid: front.pid, CGRect(x: r.minX, y: r.minY + 20, width: r.width, height: r.height - 20))
+                await pause(0.12)
+            }
+            axSetFrame(front.element, pid: front.pid, r)
+            await pause(0.3)
+            if let now = axFrame(front.element), abs(now.minX - r.minX) < 3, abs(now.width - r.width) < 3, together(members, now) { return }
+        }
+        log("WindowTabs group of \(front.title) did not follow")
     }
 }
 
@@ -246,7 +327,8 @@ final class Restorer {
     //   1. 布局里的程序没开，或者开着但一个窗口都没有？→ 打开它；被隐藏了？→ 让它显示
     //   2. 找到布局里每个窗口对应的是现在哪个窗口，摆回去；刚打开的程序最多等 20 秒
     //   3. 摆完后再检查几遍，没摆到位的再摆一次（有的程序打开后会自己改窗口大小）
-    //   4. 按布局里的前后顺序叠好
+    //   4. WindowTabs 合成一组的窗口整组摆：摆到布局里这一组最前面那个窗口的位置和大小
+    //   5. 按布局里的前后顺序叠好
     // 布局里没有的窗口不动
     func start(_ layout: Layout) {
         run += 1
@@ -295,14 +377,13 @@ final class Restorer {
             match(bundle, live)
         }
         // 先把现在就有的窗口叠好，不等刚打开的程序
-        if !raised { fix(me, tries: 2); raise(me) }
+        if !raised { fix(me, tries: 2); arrange(me) }
         if waiting { after(0.25, me) { self.place(me, raised: true) }; return }
         if raised {
             fix(me, tries: 10)
             // 等程序打开的这段时间里，用户已经点了鼠标或按了键盘 → 窗口的前后顺序不再动，免得打断用户
-            let idle = min(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown),
-                           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown))
-            if idle > Date().timeIntervalSince(started) - 0.5 { raise(me) }
+            let typed = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown) < Date().timeIntervalSince(started) - 0.5
+            if !typed, !userClicked(started.addingTimeInterval(0.5)) { arrange(me) }
         }
     }
 
@@ -312,6 +393,7 @@ final class Restorer {
     private func match(_ bundle: String, _ all: [Live]) {
         let z = Dictionary(uniqueKeysWithValues: onScreen().enumerated().map { ($1.id, $0) })
         var free = all.filter { w in !jobs.contains { $0.live?.id == w.id } }.sorted { z[$0.id] ?? .max < z[$1.id] ?? .max }
+        let grouped = Set(WindowTabs.groups().flatMap { $0 })    // 合成一组的窗口不单独摆，由 arrange 整组摆
         let todo = jobs.indices.filter { jobs[$0].saved.bundle == bundle && jobs[$0].live == nil }
         func take(_ i: Int, _ same: (Live) -> Bool) {
             guard jobs[i].live == nil, let k = free.firstIndex(where: same) else { return }
@@ -325,7 +407,7 @@ final class Restorer {
             if axValue(w.element, kAXMinimizedAttribute) as? Bool == true {
                 AXUIElementSetAttributeValue(w.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
             }
-            move(w, jobs[i].target)
+            if !grouped.contains(w.id) { move(w, jobs[i].target) }
         }
         // 窗口比记下时少的，摆不了，不再找
         jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil }
@@ -336,12 +418,37 @@ final class Restorer {
     //   这期间用户按过鼠标 → 不再纠正，免得和用户抢窗口
     private func fix(_ me: Int, tries: Int, since: Date = Date()) {
         after(0.5, me) {
-            if CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) < Date().timeIntervalSince(since) { return }
+            if self.userClicked(since) { return }
+            let grouped = Set(WindowTabs.groups().flatMap { $0 })
             for j in self.jobs {
-                guard let w = j.live, let f = axFrame(w.element), !near(f, j.target) else { continue }
+                guard let w = j.live, !grouped.contains(w.id), let f = axFrame(w.element), !near(f, j.target) else { continue }
                 move(w, j.target)
             }
             if tries > 1 { self.fix(me, tries: tries - 1, since: since) }
+        }
+    }
+
+    // 从 time 到现在，用户按过鼠标吗？AlignMac 自己点小方块的那一下不算
+    private func userClicked(_ time: Date) -> Bool {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) < Date().timeIntervalSince(time)
+            && Date().timeIntervalSince(coverClickedAt) > CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) + 0.2
+    }
+
+    // 先整组摆 WindowTabs 合成一组的窗口，再按前后顺序叠好
+    //   刚显示出来的窗口要过一会儿才回到组里，所以等 0.4 秒再看有哪些组；叠好 1 秒后再看一遍，没到位的组再摆一次
+    private func arrange(_ me: Int) {
+        Task { @MainActor in
+            for wait in [0.4, 1.0] {
+                await WindowTabs.pause(wait)
+                guard me == self.run else { return }
+                for members in WindowTabs.groups() {
+                    guard let j = self.jobs.first(where: { $0.live.map { members.contains($0.id) } ?? false }), let front = j.live else { continue }
+                    if WindowTabs.together(members, j.target) { continue }
+                    await WindowTabs.move(front, members, to: j.target)
+                    guard me == self.run else { return }
+                }
+                self.raise(me)
+            }
         }
     }
 
@@ -400,6 +507,12 @@ func focusedWindow(_ app: NSRunningApplication?) -> Live? {
 func adjust(_ w: Live, _ place: Place) {
     adjustCount += 1
     let me = adjustCount
+    // 当前窗口在 WindowTabs 的一组里 → 整组一起摆
+    if let members = WindowTabs.groups().first(where: { $0.contains(w.id) }) {
+        guard let r = spot(w, place) else { return }
+        Task { @MainActor in await WindowTabs.move(w, members, to: r) }
+        return
+    }
     guard let r = adjustOnce(w, place) else { return }
     for delay in [0.3, 0.7] {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -411,22 +524,26 @@ func adjust(_ w: Live, _ place: Place) {
     }
 }
 
-// 摆一次，返回窗口应该在的位置和大小
-func adjustOnce(_ w: Live, _ place: Place) -> CGRect? {
+// 按 place 这种摆法，窗口 w 该在哪里、多大
+func spot(_ w: Live, _ place: Place) -> CGRect? {
     guard let f = axFrame(w.element), let s = screen(of: f) else { return nil }
     let v = flip(s.visibleFrame)
     guard let u = place.unit else {
-        let r = CGRect(x: v.midX - f.width / 2, y: max(v.minY, v.midY - f.height / 2), width: f.width, height: f.height)
-        move(w, r.integral)
-        return r.integral
+        return CGRect(x: v.midX - f.width / 2, y: max(v.minY, v.midY - f.height / 2), width: f.width, height: f.height).integral
     }
     // 左右两边各自取整，相邻两块正好贴在一起，不留缝也不重叠
     let x0 = (v.minX + v.width * u.minX).rounded(), x1 = (v.minX + v.width * u.maxX).rounded()
     let y0 = (v.minY + v.height * u.minY).rounded(), y1 = (v.minY + v.height * u.maxY).rounded()
-    let r = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    return CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+}
+
+// 摆一次，返回窗口应该在的位置和大小
+func adjustOnce(_ w: Live, _ place: Place) -> CGRect? {
+    guard let r = spot(w, place) else { return nil }
     move(w, r)
     // 窗口有最小尺寸，缩不到 r 那么小，或者大小固定？→ 贴着 r 靠屏幕边的那一侧放，不伸到屏幕外面
-    guard let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return r }
+    guard let u = place.unit, let s = screen(of: r), let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return r }
+    let v = flip(s.visibleFrame)
     let x = u.maxX > 0.99 && u.minX > 0 ? r.maxX - got.width : u.minX > 0 ? r.midX - got.width / 2 : r.minX
     let y = u.minY > 0 ? r.maxY - got.height : r.minY
     let fit = CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size)
