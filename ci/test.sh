@@ -125,6 +125,9 @@ mess; $B/Ctl raise Beta; sleep 0.5; WB=$($B/Ctl list | grep Beta); $B/Mouse fndo
 ok "按 esc 后松手不进框" "$($B/Ctl list | grep Beta | cut -d' ' -f4-)" "$(echo "$WB" | cut -d' ' -f4-)"
 WB=$($B/Ctl list | grep Beta); read -r _ X Y _ <<< "$WB"; $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide $((X+300)) $((Y+14)) 300 380 250 250; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4; ok "fn 拖进框" "$(same "$($B/Ctl list | grep Beta)" "Beta 0 40 500 400")" yes
 panel; $B/Mouse cmd 6 0; sleep 1.2; ok "⌘Z 撤销 fn 拖窗口" "$(same "$($B/Ctl list | grep Beta)" "$WB")" yes; $B/Mouse key 53 0 0
+# 按着 fn 拖右下角改大小 → 不进框；绕一圈回到原处附近松手 → 进框
+$B/Ctl set Beta 100 60 300 220; $B/Ctl raise Beta; sleep 0.5; $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide 398 278 440 330; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4; G=$($B/Ctl list | grep Beta); say "按着 fn 拖右下角后 $G"; ok "按着 fn 改大小不进框" "$(same "$G" "Beta 0 40 500 400")" no
+$B/Ctl set Beta 100 60 300 220; sleep 0.5; $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide 250 74 400 300 250 74; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4; ok "绕一圈回到原处松手也进框" "$(same "$($B/Ctl list | grep Beta)" "Beta 0 40 500 400")" yes
 # 只剩一个窗口、其余最小化时恢复 → ⌘Z 要重新最小化；大写锁定打开时 ⌘Z 也有用；要撤销的窗口关掉了要提示
 $B/Ctl set Beta 640 420 360 240; $B/Ctl minimize "Alpha 1"; $B/Ctl minimize Gamma; sleep 1.5; W3=$($B/Ctl list); say "只剩：$(echo "$W3" | tr '\n' ';')"
 panel; click "恢复 写代码"; sleep 4; say "恢复成：$($B/Ctl list | tr '\n' ';')"; panel; $B/Mouse cmdcaps 6 0; check "⌘Z 后其余窗口重新最小化（大写锁定）" "$W3" 3; shot 61-重新最小化

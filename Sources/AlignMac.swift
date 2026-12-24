@@ -736,6 +736,7 @@ final class Zones {
     private var zones: [CGRect] = []
     private var timer: Timer?
     private var grabbed: (id: CGWindowID, pid: pid_t, frame: CGRect)?   // 鼠标按下时按到的窗口，和它当时的位置
+    private var dragged = false     // 这次按下鼠标后，用户拖动过窗口
     private var wasDown = false
     private var fnDown = false
     private var hinting = false     // 正显示着"还没有布局"那句提示
@@ -757,6 +758,7 @@ final class Zones {
         switch e.type {
         case .leftMouseDown:
             let q = flip(CGRect(origin: NSEvent.mouseLocation, size: .zero)).origin
+            dragged = false
             grabbed = onScreen().lazy.compactMap { w in WindowTabs.frame(w.id).map { (w.id, w.pid, $0) } }.first { $0.2.contains(q) }
         case .keyDown where e.keyCode == UInt16(kVK_Escape):
             hide()      // esc → 虚线框收起；正拖着窗口时，松手后窗口留在松手的地方
@@ -818,9 +820,19 @@ final class Zones {
         let down = NSEvent.pressedMouseButtons & 1 != 0
         defer { wasDown = down }
         guard down || wasDown, let g = grabbed, let now = WindowTabs.frame(g.id) else { paint(nil); return }
-        // 位置变了、大小没变，才是在拖窗口；拖边角改大小、在窗口里选文字都不算
-        let dragging = abs(now.width - g.frame.width) < 2 && abs(now.height - g.frame.height) < 2
-            && (abs(now.minX - g.frame.minX) > 2 || abs(now.minY - g.frame.minY) > 2)
+        // 用户是在拖窗口吗？
+        //   窗口没动 → 不是（例如在窗口里选文字）
+        //   大小变了，并且左右有一边没动、上下也有一边没动，或者中心没动 → 不是，是在拖边角改大小
+        //   其余 → 是。大小变了也算：贴在半边屏的窗口一拖出来，系统会把它恢复成原来的大小
+        //   这次按下鼠标后只要算过一次"是"，到松手前一直算：绕一圈拖回原处附近松手，也放得进框
+        func same(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) < 2 }
+        let f = g.frame
+        let still = same(now.minX, f.minX) && same(now.minY, f.minY) && same(now.width, f.width) && same(now.height, f.height)
+        let resizing = !(same(now.width, f.width) && same(now.height, f.height))
+            && ((same(now.minX, f.minX) || same(now.maxX, f.maxX)) && (same(now.minY, f.minY) || same(now.maxY, f.maxY))
+                || same(now.midX, f.midX) && same(now.midY, f.midY))
+        if down, !still, !resizing { dragged = true }
+        let dragging = dragged
         let q = flip(CGRect(origin: NSEvent.mouseLocation, size: .zero)).origin
         let zone = dragging ? zones.filter { $0.contains(q) }.min { $0.width * $0.height < $1.width * $1.height } : nil
         paint(down ? zone : nil)
