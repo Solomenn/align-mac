@@ -189,7 +189,8 @@ func onScreen() -> [(id: CGWindowID, pid: pid_t)] {
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
     return list.compactMap { w in
         guard w[kCGWindowLayer as String] as? Int == 0, let id = w[kCGWindowNumber as String] as? CGWindowID,
-              let pid = w[kCGWindowOwnerPID as String] as? pid_t, pid != getpid() else { return nil }
+              let pid = w[kCGWindowOwnerPID as String] as? pid_t, pid != getpid(),
+              w[kCGWindowOwnerName as String] as? String != "WindowTabs" else { return nil }     // WindowTabs 的标签栏也是窗口，不算
         return (id, pid)
     }
 }
