@@ -1,8 +1,12 @@
 #!/bin/bash
-# 跑一轮：编译 → 用 install.sh 装进"应用程序" → 模拟操作并截图 → 结果推到 ci-ux 分支 → 全部通过就把安装包发布到 Releases
+# 跑一轮：编译 → 用 install.sh 装进"应用程序" → 模拟操作并截图 → 结果推到 ci-ux 分支 （不发布）
 # 用法：bash ci/round.sh 提交号
 cd "$(dirname "$0")/.."
 for a in AlignMac WindowTabs Alpha Beta Gamma Delta; do pkill -x $a; done
+# 上一轮测试可能半路被停掉 → 把它留下的窗口、深色模式清掉
+pkill -9 -x TextEdit; pkill -9 -x Safari; pkill -9 -x Terminal; pkill -9 -x "System Settings"
+osascript -e 'tell app "Finder" to close every window' -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
+defaults write -g NSQuitAlwaysKeepsWindows -bool false; rm -rf ~/Library/Saved\ Application\ State; sleep 3
 rm -rf shots; mkdir -p shots; echo "$1" > shots/sha.txt; sw_vers > shots/machine.txt
 if bash ci/build.sh test > shots/build.txt 2>&1; then
   ( cd build && ditto -c -k --keepParent AlignMac.app AlignMac.zip )
@@ -11,7 +15,7 @@ if bash ci/build.sh test > shots/build.txt 2>&1; then
     curl -fsSL -o /tmp/wt.zip https://github.com/Solomenn/mac-window-tabs/releases/download/latest/WindowTabs.zip && ditto -x -k /tmp/wt.zip /Applications/
   fi
   sudo python3 ci/grant.py "$PWD" > shots/grant.txt 2>&1
-  perl -e 'alarm 800; exec @ARGV' bash ci/test.sh > shots/trace.txt 2>&1
+  perl -e 'alarm 2400; exec @ARGV' bash ci/walk.sh > shots/trace.txt 2>&1
 else
   echo "编译失败" > shots/result.txt
 fi

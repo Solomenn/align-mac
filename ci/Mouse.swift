@@ -73,7 +73,7 @@ enum Main {
             }
         case "hover":
             post(.mouseMoved)
-        case "glide":       // 像手一样平滑地拖：glide x1 y1 x2 y2 … 从第一个点按下，每段 0.7 秒先慢后快再慢，每秒 120 步，最后一个点停 0.3 秒再松开
+        case "glide", "glidefn":       // 像手一样平滑地拖：glide x1 y1 x2 y2 … 从第一个点按下，每段 0.7 秒先慢后快再慢，每秒 120 步，最后一个点停 0.3 秒再松开
             let v = a.dropFirst(2).compactMap { Double($0) }
             var c = CGPoint(x: v[0], y: v[1])
             post(.mouseMoved); usleep(300_000); post(.leftMouseDown); usleep(80_000)
@@ -88,6 +88,11 @@ enum Main {
             }
             usleep(300_000)
             CGEvent(mouseEventSource: nil, mouseType: .leftMouseUp, mouseCursorPosition: c, mouseButton: .left)?.post(tap: .cghidEventTap)
+            if a[1] == "glidefn" {      // 松开鼠标 3 毫秒后松开 fn：两只手一起松开
+                usleep(3_000)
+                let e = CGEvent(keyboardEventSource: nil, virtualKey: 63, keyDown: false)
+                e?.type = .flagsChanged; e?.flags = []; e?.post(tap: .cghidEventTap)
+            }
         case "flick":       // 很快地点一下：按下 30 毫秒就松开，松开后鼠标马上挪到 200 像素外
             post(.mouseMoved); usleep(300_000); post(.leftMouseDown); usleep(30_000); post(.leftMouseUp)
             CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: p.x - 200, y: p.y + 200), mouseButton: .left)?
@@ -123,11 +128,11 @@ enum Main {
             CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)?.post(tap: .cghidEventTap)
             usleep(50_000)
             CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false)?.post(tap: .cghidEventTap)
-        case "cmd", "cmdshift":     // 按住 ⌘（cmdshift：⌘⇧）再按键码 a[2] 那个键
+        case "cmd", "cmdshift", "cmdcaps":     // 按住 ⌘（cmdshift：⌘⇧）再按键码 a[2] 那个键
             let code = CGKeyCode(a[2])!
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
-                e?.flags = a[1] == "cmd" ? .maskCommand : [.maskCommand, .maskShift]
+                e?.flags = a[1] == "cmd" ? .maskCommand : a[1] == "cmdcaps" ? [.maskCommand, .maskAlphaShift] : [.maskCommand, .maskShift]
                 e?.post(tap: .cghidEventTap)
                 usleep(50_000)
             }
