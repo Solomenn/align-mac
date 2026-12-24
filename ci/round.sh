@@ -4,7 +4,11 @@
 cd "$(dirname "$0")/.."
 for a in AlignMac WindowTabs Alpha Beta Gamma Delta; do pkill -x $a; done
 # 有的测试机上，系统管图标的服务是卡死的 → 重启它
-sudo pkill -9 iconservicesagent; sudo pkill -9 iconservicesd; killall Dock; sleep 3
+sudo pkill -9 iconservicesagent; sudo pkill -9 iconservicesd; killall Dock
+# 上一轮测试可能半路被停掉 → 把它留下的窗口、深色模式清掉
+pkill -9 -x TextEdit; pkill -9 -x Safari; pkill -9 -x Terminal; pkill -9 -x "System Settings"
+osascript -e 'tell app "Finder" to close every window' -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
+defaults write -g NSQuitAlwaysKeepsWindows -bool false; rm -rf ~/Library/Saved\ Application\ State; sleep 3
 rm -rf shots; mkdir -p shots; echo "$1" > shots/sha.txt; sw_vers > shots/machine.txt
 if bash ci/build.sh test > shots/build.txt 2>&1; then
   ( cd build && ditto -c -k --keepParent AlignMac.app AlignMac.zip )

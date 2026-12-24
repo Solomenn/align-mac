@@ -205,8 +205,15 @@ struct Live {
 func move(_ w: Live, _ r: CGRect) { axSetFrame(w.element, pid: w.pid, r) }
 
 // 一个程序现在的普通窗口（菜单、弹出框、全屏的窗口不算；最小化的算）
+//   程序卡死了，等 1 秒没回答 → 当成没有窗口，2 秒内不再问它，免得每问一次都卡 1 秒
+@MainActor var stuckUntil: [pid_t: Date] = [:]
+@MainActor
 func liveWindows(_ pid: pid_t) -> [Live] {
-    guard let list = axValue(axApp(pid), kAXWindowsAttribute) as? [AXUIElement] else { return [] }
+    if let t = stuckUntil[pid], Date() < t { return [] }
+    var v: CFTypeRef?
+    let answer = AXUIElementCopyAttributeValue(axApp(pid), kAXWindowsAttribute as CFString, &v)
+    stuckUntil[pid] = answer == .cannotComplete ? Date().addingTimeInterval(2) : nil
+    guard answer == .success, let list = v as? [AXUIElement] else { return [] }
     return list.compactMap { e in
         var id: CGWindowID = 0
         guard _AXUIElementGetWindow(e, &id) == .success,
@@ -234,6 +241,7 @@ func saved(_ w: Live, _ frame: CGRect) -> SavedWindow? {
 }
 
 // 把屏幕上现在的窗口记下来
+@MainActor
 func snapshot() -> [SavedWindow] {
     let order = onScreen()
     var live: [CGWindowID: Live] = [:]
@@ -481,7 +489,14 @@ final class Restorer {
                 let shown = (opened[bundle] ?? nil).map { Date().timeIntervalSince($0) }
                 if live.count < need, shown ?? 0 < 2, Date().timeIntervalSince(started) < 20 { waiting = true; continue }
             }
-            match(bundle, live)
+            // 一直开着的程序，窗口暂时没列全（例如刚从隐藏变回显示，或者一时没回答）→ 最多等 3 秒
+            else if live.count < need, Date().timeIntervalSince(started) < 3 {
+                waiting = true
+                if live.isEmpty { continue }
+                match(bundle, live, final: false)
+                continue
+            }
+            match(bundle, live, final: true)
         }
         // 先把现在就有的窗口叠好，不等刚打开的程序
         if !raised { fix(me, tries: 2); arrange(me) }
@@ -503,8 +518,9 @@ final class Restorer {
 
     // 布局里 bundle 这个程序的每个窗口，对应现在的哪个窗口？依次按：
     //   窗口编号一样（窗口一直没关过）→ 标题一样 → 剩下的按前后顺序一个对一个
+    //   final 是 false：窗口还没列全 → 只认编号或标题一样的，其余的下次再找
     //   例：记下时 Safari 有"新闻""邮箱"两个窗口，重开 Safari 后先认标题是"新闻"的，剩下那个窗口就当成"邮箱"
-    private func match(_ bundle: String, _ all: [Live]) {
+    private func match(_ bundle: String, _ all: [Live], final: Bool) {
         let z = Dictionary(uniqueKeysWithValues: onScreen().enumerated().map { ($1.id, $0) })
         var free = all.filter { w in !jobs.contains { $0.live?.id == w.id } }.sorted { z[$0.id] ?? .max < z[$1.id] ?? .max }
         let grouped = Set(WindowTabs.groups().flatMap { $0 })    // 合成一组的窗口不单独摆，由 arrange 整组摆
@@ -515,9 +531,10 @@ final class Restorer {
         }
         for i in todo { take(i) { $0.id == self.jobs[i].saved.windowID && $0.pid == self.jobs[i].saved.pid } }
         for i in todo where !jobs[i].saved.title.isEmpty { take(i) { $0.title == self.jobs[i].saved.title } }
-        if !undoing { for i in todo { take(i) { _ in true } } }     // ⌘Z 只挪原来那些窗口
+        if !undoing, final { for i in todo { take(i) { _ in true } } }     // ⌘Z 只挪原来那些窗口
         for i in todo {
             guard let w = jobs[i].live else {
+                if !final { continue }
                 log("no window for \(bundle) \(jobs[i].saved.title)")
                 missing.append(name(jobs[i].saved))
                 continue
@@ -528,7 +545,7 @@ final class Restorer {
             if !grouped.contains(w.id) { move(w, jobs[i].target) }
         }
         // 窗口比记下时少的，摆不了，不再找
-        jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil }
+        if final { jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil } }
     }
 
     // 每半秒检查一遍，一共 tries 遍：没摆到位的再摆一次
