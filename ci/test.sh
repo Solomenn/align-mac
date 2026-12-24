@@ -43,6 +43,7 @@ if [ "$(opened)" = no ]; then pkill -x AlignMac; sleep 1; open /Applications/Ali
 $B/Mouse key 53 0 0; sleep 0.5; ok "按 esc 收起" "$(opened)" no
 click AlignMac; sleep 0.8; ok "点菜单栏图标弹出" "$(opened)" yes; shot 03-点菜单栏图标
 
+$B/Mouse key 53 0 0; pkill -x AlignMac; sleep 1; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2
 # 2. 摆好四个窗口，保存，直接打字改名
 $B/Mouse key 53 0 0
 for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done
@@ -110,7 +111,7 @@ $B/Mouse key 53 0 0; for i in 1 2 3 4 5 6 7; do panel; click 保存当前布局;
 $B/Mouse key 53 0 0
 # 7.5 撤销、点偏、少窗口、没有窗口、停一会儿出说明
 pkill -x AlignMac; pkill -x Delta; sleep 1; rm -f "$J"; defaults delete com.solomenn.alignmac
-$B/Ctl set "Alpha 1" 0 40 500 400; open /Applications/AlignMac.app; sleep 2.5; $B/Mouse key 53 0 0; sleep 0.4
+$B/Ctl set "Alpha 1" 0 40 500 400; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2.5; $B/Mouse key 53 0 0; sleep 0.4
 $B/Mouse fndown 0 0; sleep 0.8; shot 50-没有布局时按fn; $B/Mouse fnup 0 0; sleep 0.4
 arrange; save() { panel; click 保存当前布局; sleep 0.4; $B/Mouse type "$1"; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0; sleep 0.4; }
 save 写代码; W0=$($B/Ctl list); panel; click 左半边; sleep 1; ok "左半边挪了窗口" "$(same "$($B/Ctl list)" "$W0")" no
@@ -134,11 +135,11 @@ panel; click "恢复 写代码"; sleep 4; say "恢复成：$($B/Ctl list | tr '\
 $B/Ctl raise Beta; sleep 0.4; panel; click 右下角; sleep 1; $B/Mouse key 53 0 0; $B/Ctl close Beta; sleep 0.6; panel; $B/Mouse cmd 6 0; sleep 0.6; ok "要撤销的窗口关了有提示" "$([ "$(find_ 要挪回去的窗口已经关掉了)" = none ] && echo no || echo yes)" yes; $B/Mouse key 53 0 0
 for a in Alpha Beta Gamma; do pkill -x $a; done; sleep 1.5; panel; click 保存当前布局; sleep 0.5; shot 59-没有窗口时点加号; ok "没有窗口时说明原因" "$([ "$(find_ 没有窗口可以保存)" = none ] && echo no || echo yes)" yes; ok "没有窗口时没存" "$(names)" 写代码; $B/Mouse key 53 0 0
 # 用户在系统设置里打开开关 → 面板自己回来
-pkill -x AlignMac; sleep 1; rm -f /tmp/am-trust; open --env ALIGNMAC_TEST_TRUST=/tmp/am-trust /Applications/AlignMac.app; sleep 2.5; ok "没权限时显示按钮" "$([ "$(find_ 打开系统设置)" = none ] && echo no || echo yes)" yes
+pkill -x AlignMac; sleep 1; rm -f /tmp/am-trust; open --env ALIGNMAC_TEST_MOTION=1 --env ALIGNMAC_TEST_TRUST=/tmp/am-trust /Applications/AlignMac.app; sleep 2.5; ok "没权限时显示按钮" "$([ "$(find_ 打开系统设置)" = none ] && echo no || echo yes)" yes
 $B/Mouse click 300 500; sleep 0.8; ok "点别处面板收起" "$(find_ 打开系统设置)" none; touch /tmp/am-trust; sleep 2; ok "打开开关后面板自己回来" "$(opened)" yes; shot 60-打开开关后
-pkill -x AlignMac; sleep 1; rm -f "$J"; for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done; arrange; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 看论文; open $B/Delta.app; sleep 2; panel; click 右下角; sleep 0.8; $B/Mouse key 53 0 0; WANT2=$($B/Ctl list)
+pkill -x AlignMac; sleep 1; rm -f "$J"; for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done; arrange; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 看论文; open $B/Delta.app; sleep 2; panel; click 右下角; sleep 0.8; $B/Mouse key 53 0 0; WANT2=$($B/Ctl list)
 # 8. 退出再打开还记得；深色模式
-pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
+pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
 osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
 pkill -x Delta
 # 8.5 按住 fn 出现虚线框，拖窗口进去（当前布局是"看论文"：Alpha 1 那个框是 0 40 500 400）
@@ -154,7 +155,7 @@ $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse key 123 0 0; sleep 0.4; shot 43-fn加�
 tabs() { $B/Ctl set "Alpha 1" 0 100 480 350; $B/Ctl set "Alpha 2" 520 70 480 220; $B/Ctl set Beta 520 350 480 300; $B/Ctl set Gamma 60 130 700 500
   for w in Gamma "Alpha 2" Beta "Alpha 1"; do $B/Ctl raise "$w"; sleep 0.5; done; }
 if [ -d /Applications/WindowTabs.app ]; then
-  pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0
+  pkill -x AlignMac; sleep 1; rm -f "$J"; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0
   defaults delete com.solomenn.windowtabs; open /Applications/WindowTabs.app; sleep 5; tabs; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
   save 不分组; mess; sleep 1; panel; click "恢复 不分组"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
   group() {
@@ -173,7 +174,7 @@ if [ -d /Applications/WindowTabs.app ]; then
 fi
 # 9.5 录动画，看顺不顺
 rec() { screencapture -x -v -V $1 "$S/$2.mov" & sleep 1.2; }
-for a in Alpha Beta Gamma; do pgrep -x $a > /dev/null || open $B/$a.app; done; sleep 2; pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; arrange; sleep 0.5; save 写代码; mess; save 看论文
+for a in Alpha Beta Gamma; do pgrep -x $a > /dev/null || open $B/$a.app; done; sleep 2; pkill -x AlignMac; sleep 1; rm -f "$J"; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; arrange; sleep 0.5; save 写代码; mess; save 看论文
 rec 9 rec1-面板; panel; hover "恢复 写代码"; sleep 0.5; hover "恢复 看论文"; sleep 0.5; click 保存当前布局; sleep 0.8; $B/Mouse key 36 0 0; sleep 0.4; hover "恢复 写代码"; click 删除; sleep 0.8; $B/Mouse cmd 6 0; sleep 0.8; $B/Mouse key 53 0 0; wait
 rec 6 rec2-恢复和摆法; panel; click "恢复 写代码"; sleep 1.5; panel; click 右半边; sleep 0.8; click 左上角; sleep 0.8; $B/Mouse key 53 0 0; wait
 mess; $B/Ctl raise Beta; sleep 0.5; rec 6 rec3-fn; $B/Mouse fndown 0 0; sleep 0.5; $B/Mouse glide 400 74 700 200 750 450 300 250; sleep 0.8; $B/Mouse fnup 0 0; wait
@@ -184,7 +185,7 @@ real() { for b in $R; do echo "$b $($B/Ctl app $b)"; done; }
 echo "今天要做的事" > /tmp/备忘.txt; open ~/; open -a Terminal; open -a TextEdit /tmp/备忘.txt; open -a Safari https://github.com/Solomenn; sleep 12
 $B/Ctl app com.apple.finder 520 420 490 270; $B/Ctl app com.apple.Terminal 520 40 490 190; $B/Ctl app com.apple.TextEdit 520 240 490 170; $B/Ctl app com.apple.Safari 10 40 580 650; sleep 1
 W=$(real); say "真软件：$(echo "$W" | tr '\n' ';')"
-pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 上网查资料
+pkill -x AlignMac; sleep 1; rm -f "$J"; open --env ALIGNMAC_TEST_MOTION=1 /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 上网查资料
 $B/Ctl app com.apple.Safari 100 100 800 560; $B/Ctl app com.apple.TextEdit 60 60 420 500; $B/Ctl app com.apple.Terminal 480 60 500 300; $B/Ctl app com.apple.finder 480 380 520 300; sleep 0.5; save 写东西; shot 30-真软件打乱
 panel; hover "恢复 上网查资料"; shot 31-真软件面板; click "恢复 上网查资料"; sleep 3; N=$(real); say "恢复后：$(echo "$N" | tr '\n' ';')"; ok "真软件恢复" "$(same "$N" "$W")" yes; shot 32-真软件恢复后
 osascript -e 'quit app "Safari"' -e 'quit app "Terminal"' -e 'quit app "TextEdit"'; sleep 3; shot 33-退出真软件; panel; click "恢复 上网查资料"; sleep 14; N=$(real); say "重开后：$(echo "$N" | tr '\n' ';')"; ok "真软件退出后恢复" "$(same "$N" "$W")" yes; shot 34-真软件重开后

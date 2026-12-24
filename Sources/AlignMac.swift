@@ -346,7 +346,9 @@ enum WindowTabs {
 @MainActor
 enum Motion {
     // 用户在系统设置里打开了"减弱动态效果"：只淡入淡出，不移动、不缩放
-    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    //   测试时设了环境变量 ALIGNMAC_TEST_MOTION → 不管系统设置，动画照常播（测试机默认打开了"减弱动态效果"）
+    static let forced = ProcessInfo.processInfo.environment["ALIGNMAC_TEST_MOTION"] != nil
+    static var reduced: Bool { !forced && NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     static let ease = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)     // 开头快，收尾慢
 
     // 在 seconds 秒里，把 body 里用 animator() 改的东西平滑地变过去，变完执行 done
@@ -1048,10 +1050,20 @@ class Tile: NSView {
     var hovering = false {
         didSet {
             guard hovering != oldValue else { return }
-            Motion.run(hovering ? 0.12 : 0.22) { animator().glow = hovering ? 1 : 0 }
+            if !quiet { Motion.run(hovering ? 0.18 : 0.28) { animator().glow = hovering ? 1 : 0 } }
             hoverChanged()
         }
     }
+    // 面板重新摆过以后调用：鼠标正好在这上面 → 直接变亮，不播动画，免得先暗一下再亮
+    func catchMouse() {
+        guard let w = window, bounds.contains(convert(w.mouseLocationOutsideOfEventStream, from: nil)) else { return }
+        quiet = true
+        hovering = true
+        quiet = false
+        glow = 1
+    }
+    private(set) var quiet = false
+
     // 有多亮：0 是平时，1 是鼠标在上面；中间的值是正在变亮或变暗
     @objc dynamic var glow: CGFloat = 0 { didSet { needsDisplay = true } }
     override class func defaultAnimation(forKey key: NSAnimatablePropertyKey) -> Any? {
@@ -1208,12 +1220,13 @@ final class CardView: Tile, NSTextFieldDelegate {
         let on = hovering && !editing && !buttons.isEmpty
         for b in buttons where on == b.isHidden || on != (b.alphaValue > 0) {
             if on { if b.isHidden { b.alphaValue = 0 }; b.isHidden = false }
-            Motion.run(0.15, { b.animator().alphaValue = on ? 1 : 0 }, done: { [weak self, weak b] in
+            Motion.run(quiet ? 0 : 0.18, { b.animator().alphaValue = on ? 1 : 0 }, done: { [weak self, weak b] in
                 guard let self else { return }
                 if !(self.hovering && !self.editing) { b?.isHidden = true }
             })
         }
-        field.frame.size.width = on ? 66 : 114
+        let to = NSRect(x: 0, y: field.frame.minY, width: on ? 66 : 114, height: field.frame.height)
+        if quiet || editing || Motion.reduced { field.frame = to } else { Motion.run(0.2) { field.animator().frame = to } }
     }
 
     // 名字没在编辑时，点在名字上算点在卡片上
@@ -1402,7 +1415,7 @@ final class Panel: NSPanel {
         // 点面板外面 → 收起
         if outside == nil {
             outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-                MainActor.assumeIsolated { self?.dismiss() }
+                MainActor.assumeIsolated { self?.dismiss("click outside") }
             }
         }
         waitForTrust()
@@ -1440,11 +1453,13 @@ final class Panel: NSPanel {
         }
     }
 
-    func dismiss() {
+    // why：为什么收起，写进日志，出问题时查得到
+    func dismiss(_ why: String = "") {
         makeFirstResponder(nil)     // 正在改的名字先存下来
         if let o = outside { NSEvent.removeMonitor(o); outside = nil }
         guard isOpen else { return }
         closing = true
+        log("panel closes: \(why)")
         ignoresMouseEvents = true       // 淡出时点得穿
         fadeCount += 1
         let me = fadeCount
@@ -1455,7 +1470,7 @@ final class Panel: NSPanel {
         })
     }
 
-    override func cancelOperation(_ sender: Any?) { dismiss() }     // esc
+    override func cancelOperation(_ sender: Any?) { dismiss("esc") }     // esc
 
     // 菜单栏程序没有"编辑"菜单，改名时的 ⌘C ⌘V ⌘X ⌘A 要自己接；没在改名时 ⌘Z 撤销最后做的那一步
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -1602,6 +1617,7 @@ final class Panel: NSPanel {
             y += 24
         }
         finish(width, y, gearY: gearY)
+        if old.isEmpty == false || isOpen { cards.forEach { $0.catchMouse() } }
         if let id = editID, let i = store.layouts.firstIndex(where: { $0.id == id }) {
             grid.scrollToVisible(cards[i + 1].frame)
             cards[i + 1].edit()
@@ -1676,6 +1692,7 @@ final class Panel: NSPanel {
         let l = Layout(name: store.freshName(), windows: ws)
         store.change { $0.append(l) }
         store.setCurrent(l.id)
+        log("saved \(l.name): \(ws.count) windows")
         rebuild(editID: l.id)
         return true
     }
@@ -1740,7 +1757,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self, let app, app.processIdentifier != getpid() else { return }
                 let changed = self.panel.lastApp?.processIdentifier != app.processIdentifier
                 self.panel.lastApp = app
-                if changed { self.panel.dismiss() }     // 切到了别的程序 → 面板收起
+                if changed { self.panel.dismiss("switched to \(app.localizedName ?? "?")") }     // 切到了别的程序 → 面板收起
             }
         }
         registerHotKey()
