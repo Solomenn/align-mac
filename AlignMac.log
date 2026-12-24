@@ -1,0 +1,239 @@
+2026-12-24T13:47:41Z start trusted=false
+2026-12-24T13:47:50Z start trusted=true
+2026-12-24T13:48:15Z restore 写代码: 4 windows
+2026-12-24T13:48:22Z restore 写代码: 4 windows
+2026-12-24T13:48:28Z restore 写代码: 4 windows
+2026-12-24T13:49:51Z start trusted=true
+2026-12-24T13:50:12Z restore 写代码: 4 windows
+2026-12-24T13:50:17Z restore undo: 3 windows
+2026-12-24T13:50:40Z restore 写代码: 4 windows
+2026-12-24T13:50:45Z restore 写代码: 4 windows
+2026-12-24T13:50:45Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T13:51:40Z restore 写代码: 4 windows
+2026-12-24T13:51:40Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T13:51:45Z restore undo: 1 windows
+2026-12-24T13:52:02Z start trusted=false
+2026-12-24T13:52:16Z start trusted=true
+2026-12-24T13:52:30Z start trusted=true
+2026-12-24T13:52:33Z restore 看论文: 4 windows
+2026-12-24T13:53:02Z start trusted=true
+2026-12-24T13:54:00Z restore 分组: 4 windows
+2026-12-24T13:54:12Z restore 分组: 4 windows
+2026-12-24T13:54:20Z restore 分组: 4 windows
+2026-12-24T13:54:33Z start trusted=true
+2026-12-24T13:55:01Z restore 写代码: 4 windows
+2026-12-24T13:55:42Z start trusted=true
+2026-12-24T13:55:57Z restore 上网查资料: 4 windows
+2026-12-24T13:56:06Z restore 上网查资料: 4 windows
+2026-12-24T13:58:10Z start trusted=false
+2026-12-24T13:58:19Z start trusted=true
+2026-12-24T13:58:22Z panel closes: esc
+2026-12-24T13:58:25Z panel closes: esc
+2026-12-24T13:58:26Z start trusted=true
+2026-12-24T13:58:28Z panel closes: esc
+2026-12-24T13:58:40Z saved 布局 1: 4 windows
+2026-12-24T13:58:43Z panel closes: click outside
+2026-12-24T13:58:49Z panel closes: 
+2026-12-24T13:58:49Z restore 写代码: 4 windows
+2026-12-24T13:58:55Z panel closes: 
+2026-12-24T13:58:55Z restore 写代码: 4 windows
+2026-12-24T13:59:02Z panel closes: 
+2026-12-24T13:59:02Z restore 写代码: 4 windows
+2026-12-24T13:59:30Z panel closes: esc
+2026-12-24T13:59:34Z panel closes: esc
+2026-12-24T13:59:39Z panel closes: esc
+2026-12-24T13:59:48Z panel closes: click outside
+2026-12-24T13:59:50Z saved 布局 1: 5 windows
+2026-12-24T13:59:52Z saved 布局 2: 5 windows
+2026-12-24T13:59:54Z saved 布局 3: 5 windows
+2026-12-24T14:00:00Z panel closes: esc
+2026-12-24T14:00:02Z saved 布局 4: 5 windows
+2026-12-24T14:00:04Z panel closes: esc
+2026-12-24T14:00:05Z saved 布局 5: 5 windows
+2026-12-24T14:00:07Z panel closes: esc
+2026-12-24T14:00:09Z saved 布局 6: 5 windows
+2026-12-24T14:00:10Z panel closes: esc
+2026-12-24T14:00:12Z saved 布局 7: 5 windows
+2026-12-24T14:00:13Z panel closes: esc
+2026-12-24T14:00:15Z saved 布局 8: 5 windows
+2026-12-24T14:00:16Z panel closes: esc
+2026-12-24T14:00:18Z saved 布局 9: 5 windows
+2026-12-24T14:00:20Z panel closes: esc
+2026-12-24T14:00:22Z saved 布局 10: 5 windows
+2026-12-24T14:00:23Z panel closes: esc
+2026-12-24T14:00:25Z start trusted=true
+2026-12-24T14:00:27Z panel closes: esc
+2026-12-24T14:00:33Z saved 布局 1: 4 windows
+2026-12-24T14:00:35Z panel closes: esc
+2026-12-24T14:00:41Z panel closes: esc
+2026-12-24T14:00:46Z panel closes: 
+2026-12-24T14:00:46Z restore 写代码: 4 windows
+2026-12-24T14:00:51Z panel closes: 
+2026-12-24T14:00:51Z restore undo: 3 windows
+2026-12-24T14:01:12Z panel closes: esc
+2026-12-24T14:01:14Z panel closes: 
+2026-12-24T14:01:14Z restore 写代码: 4 windows
+2026-12-24T14:01:19Z panel closes: 
+2026-12-24T14:01:19Z restore 写代码: 4 windows
+2026-12-24T14:01:19Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T14:01:53Z panel closes: esc
+2026-12-24T14:02:13Z panel closes: 
+2026-12-24T14:02:13Z restore 写代码: 4 windows
+2026-12-24T14:02:13Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T14:02:19Z panel closes: 
+2026-12-24T14:02:19Z restore undo: 1 windows
+2026-12-24T14:02:26Z panel closes: esc
+2026-12-24T14:02:29Z panel closes: esc
+2026-12-24T14:02:34Z panel closes: esc
+2026-12-24T14:02:35Z start trusted=false
+2026-12-24T14:02:38Z panel closes: click outside
+2026-12-24T14:02:50Z start trusted=true
+2026-12-24T14:02:52Z panel closes: esc
+2026-12-24T14:02:54Z saved 布局 1: 4 windows
+2026-12-24T14:02:55Z panel closes: esc
+2026-12-24T14:03:01Z panel closes: esc
+2026-12-24T14:03:03Z start trusted=true
+2026-12-24T14:03:06Z panel closes: 
+2026-12-24T14:03:06Z restore 看论文: 4 windows
+2026-12-24T14:03:34Z start trusted=true
+2026-12-24T14:03:36Z panel closes: esc
+2026-12-24T14:03:48Z saved 布局 1: 4 windows
+2026-12-24T14:03:49Z panel closes: esc
+2026-12-24T14:03:55Z panel closes: 
+2026-12-24T14:03:55Z restore 不分组: 4 windows
+2026-12-24T14:04:12Z saved 布局 1: 4 windows
+2026-12-24T14:04:14Z panel closes: esc
+2026-12-24T14:04:27Z panel closes: 
+2026-12-24T14:04:27Z restore 分组: 4 windows
+2026-12-24T14:04:37Z panel closes: esc
+2026-12-24T14:04:39Z panel closes: 
+2026-12-24T14:04:39Z restore 分组: 4 windows
+2026-12-24T14:04:47Z panel closes: 
+2026-12-24T14:04:47Z restore 分组: 4 windows
+2026-12-24T14:05:01Z start trusted=true
+2026-12-24T14:05:03Z panel closes: esc
+2026-12-24T14:05:08Z saved 布局 1: 4 windows
+2026-12-24T14:05:10Z panel closes: esc
+2026-12-24T14:05:14Z saved 布局 1: 4 windows
+2026-12-24T14:05:16Z panel closes: esc
+2026-12-24T14:05:22Z saved 布局 1: 4 windows
+2026-12-24T14:05:27Z panel closes: esc
+2026-12-24T14:05:30Z panel closes: 
+2026-12-24T14:05:30Z restore 写代码: 4 windows
+2026-12-24T14:05:36Z panel closes: esc
+2026-12-24T14:06:06Z start trusted=true
+2026-12-24T14:06:08Z panel closes: esc
+2026-12-24T14:06:10Z saved 布局 1: 4 windows
+2026-12-24T14:06:12Z panel closes: esc
+2026-12-24T14:06:15Z saved 布局 1: 4 windows
+2026-12-24T14:06:17Z panel closes: esc
+2026-12-24T14:06:21Z panel closes: 
+2026-12-24T14:06:21Z restore 上网查资料: 4 windows
+2026-12-24T14:06:30Z panel closes: 
+2026-12-24T14:06:30Z restore 上网查资料: 4 windows
+2026-12-24T14:08:38Z start trusted=false
+2026-12-24T14:08:47Z start trusted=true
+2026-12-24T14:08:50Z panel closes: esc
+2026-12-24T14:08:52Z panel closes: esc
+2026-12-24T14:08:54Z start trusted=true
+2026-12-24T14:08:56Z panel closes: esc
+2026-12-24T14:09:07Z saved 布局 1: 4 windows
+2026-12-24T14:09:10Z panel closes: click outside
+2026-12-24T14:09:16Z panel closes: 
+2026-12-24T14:09:16Z restore 写代码: 4 windows
+2026-12-24T14:09:23Z panel closes: 
+2026-12-24T14:09:23Z restore 写代码: 4 windows
+2026-12-24T14:09:30Z panel closes: 
+2026-12-24T14:09:30Z restore 写代码: 4 windows
+2026-12-24T14:09:58Z panel closes: esc
+2026-12-24T14:10:01Z panel closes: esc
+2026-12-24T14:10:06Z panel closes: esc
+2026-12-24T14:10:15Z panel closes: click outside
+2026-12-24T14:10:17Z saved 布局 1: 5 windows
+2026-12-24T14:10:19Z saved 布局 2: 5 windows
+2026-12-24T14:10:21Z saved 布局 3: 5 windows
+2026-12-24T14:10:27Z panel closes: esc
+2026-12-24T14:10:29Z saved 布局 4: 5 windows
+2026-12-24T14:10:31Z panel closes: esc
+2026-12-24T14:10:33Z saved 布局 5: 5 windows
+2026-12-24T14:10:34Z panel closes: esc
+2026-12-24T14:10:36Z saved 布局 6: 5 windows
+2026-12-24T14:10:37Z panel closes: esc
+2026-12-24T14:10:39Z saved 布局 7: 5 windows
+2026-12-24T14:10:40Z panel closes: esc
+2026-12-24T14:10:42Z saved 布局 8: 5 windows
+2026-12-24T14:10:44Z panel closes: esc
+2026-12-24T14:10:45Z saved 布局 9: 5 windows
+2026-12-24T14:10:47Z panel closes: esc
+2026-12-24T14:10:49Z saved 布局 10: 5 windows
+2026-12-24T14:10:50Z panel closes: esc
+2026-12-24T14:10:52Z start trusted=true
+2026-12-24T14:10:54Z panel closes: esc
+2026-12-24T14:11:00Z saved 布局 1: 4 windows
+2026-12-24T14:11:02Z panel closes: esc
+2026-12-24T14:11:08Z panel closes: esc
+2026-12-24T14:11:13Z panel closes: 
+2026-12-24T14:11:13Z restore 写代码: 4 windows
+2026-12-24T14:11:17Z panel closes: 
+2026-12-24T14:11:17Z restore undo: 3 windows
+2026-12-24T14:11:39Z panel closes: esc
+2026-12-24T14:11:41Z panel closes: 
+2026-12-24T14:11:41Z restore 写代码: 4 windows
+2026-12-24T14:11:46Z panel closes: 
+2026-12-24T14:11:46Z restore 写代码: 4 windows
+2026-12-24T14:11:46Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T14:12:20Z panel closes: esc
+2026-12-24T14:12:40Z panel closes: 
+2026-12-24T14:12:41Z restore 写代码: 4 windows
+2026-12-24T14:12:42Z no window for com.solomenn.dummy.Alpha Alpha 2
+2026-12-24T14:12:46Z panel closes: 
+2026-12-24T14:12:46Z restore undo: 1 windows
+2026-12-24T14:12:53Z panel closes: esc
+2026-12-24T14:12:56Z panel closes: esc
+2026-12-24T14:13:01Z panel closes: esc
+2026-12-24T14:13:02Z start trusted=false
+2026-12-24T14:13:05Z panel closes: click outside
+2026-12-24T14:13:17Z start trusted=true
+2026-12-24T14:13:19Z panel closes: esc
+2026-12-24T14:13:21Z saved 布局 1: 4 windows
+2026-12-24T14:13:22Z panel closes: esc
+2026-12-24T14:13:28Z panel closes: esc
+2026-12-24T14:13:30Z start trusted=true
+2026-12-24T14:13:33Z panel closes: 
+2026-12-24T14:13:33Z restore 看论文: 4 windows
+2026-12-24T14:14:01Z start trusted=true
+2026-12-24T14:14:03Z panel closes: esc
+2026-12-24T14:14:14Z saved 布局 1: 4 windows
+2026-12-24T14:14:15Z panel closes: esc
+2026-12-24T14:14:21Z panel closes: 
+2026-12-24T14:14:21Z restore 不分组: 4 windows
+2026-12-24T14:14:38Z saved 布局 1: 4 windows
+2026-12-24T14:14:40Z panel closes: esc
+2026-12-24T14:14:53Z panel closes: 
+2026-12-24T14:14:53Z restore 分组: 4 windows
+2026-12-24T14:15:02Z panel closes: esc
+2026-12-24T14:15:05Z panel closes: 
+2026-12-24T14:15:05Z restore 分组: 4 windows
+2026-12-24T14:15:13Z panel closes: 
+2026-12-24T14:15:13Z restore 分组: 4 windows
+2026-12-24T14:15:26Z start trusted=true
+2026-12-24T14:15:28Z panel closes: esc
+2026-12-24T14:15:33Z saved 布局 1: 4 windows
+2026-12-24T14:15:34Z panel closes: esc
+2026-12-24T14:15:39Z saved 布局 1: 4 windows
+2026-12-24T14:15:40Z panel closes: esc
+2026-12-24T14:15:46Z saved 布局 1: 4 windows
+2026-12-24T14:15:51Z panel closes: esc
+2026-12-24T14:15:54Z panel closes: 
+2026-12-24T14:15:55Z restore 写代码: 4 windows
+2026-12-24T14:16:00Z panel closes: esc
+2026-12-24T14:16:30Z start trusted=true
+2026-12-24T14:16:32Z panel closes: esc
+2026-12-24T14:16:34Z saved 布局 1: 4 windows
+2026-12-24T14:16:35Z panel closes: esc
+2026-12-24T14:16:39Z saved 布局 1: 4 windows
+2026-12-24T14:16:40Z panel closes: esc
+2026-12-24T14:16:44Z panel closes: 
+2026-12-24T14:16:44Z restore 上网查资料: 4 windows
+2026-12-24T14:16:53Z panel closes: 
+2026-12-24T14:16:53Z restore 上网查资料: 4 windows

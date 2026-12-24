@@ -1,0 +1,57 @@
+2026-12-24 13:53:04 +0000 start trusted=true
+2026-12-24 13:53:04 +0000 strip tap started
+2026-12-24 13:53:04 +0000 cmd-W tap started
+2026-12-24 13:53:04 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 13:53:17 +0000 Alpha 2 moved (520.0, 70.0, 480.0, 220.0) -> (10.0, 300.0, 700.0, 300.0), but the mouse went down on Alpha 1: group stays
+2026-12-24 13:53:17 +0000 Beta moved (520.0, 350.0, 480.0, 300.0) -> (100.0, 60.0, 600.0, 200.0), but the mouse went down on Alpha 1: group stays
+2026-12-24 13:53:17 +0000 Gamma moved (60.0, 130.0, 700.0, 500.0) -> (200.0, 90.0, 760.0, 520.0), but the mouse went down on Alpha 1: group stays
+2026-12-24 13:53:37 +0000 mouseDown index=0 on=tab
+2026-12-24 13:53:40 +0000 finish dragging=true exact=true
+2026-12-24 13:53:40 +0000 move Gamma drop=(760.0, 400.0)
+2026-12-24 13:53:40 +0000 Gamma pushed off screen (730.0, 413.0, 760.0, 520.0), leave group alone
+2026-12-24 13:53:40 +0000 Gamma pushed off screen (730.0, 413.0, 760.0, 520.0), leave group alone
+2026-12-24 13:54:00 +0000 Beta moved (40.0, 73.0, 482.0, 200.0) -> (100.0, 60.0, 600.0, 200.0), but the mouse went down on Alpha 2: group stays
+2026-12-24 13:54:08 +0000 make room Alpha 1 (512.0, 31.0, 512.0, 679.0) -> (512.0, 57.0, 512.0, 653.0)
+2026-12-24 13:54:08 +0000 make room Alpha 1 (512.0, 31.0, 512.0, 679.0) -> (512.0, 57.0, 512.0, 653.0)
+2026-12-24 13:54:19 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 58.0, 1024.0, 679.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 13:54:20 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 13:54:21 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 57.0, 1024.0, 680.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:03:37 +0000 start trusted=true
+2026-12-24 14:03:37 +0000 strip tap started
+2026-12-24 14:03:37 +0000 cmd-W tap started
+2026-12-24 14:03:37 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:03:55 +0000 Alpha 1 moved (300.0, 200.0, 350.0, 300.0) -> (0.0, 100.0, 350.0, 300.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:03:55 +0000 Alpha 1 moved (0.0, 100.0, 350.0, 300.0) -> (0.0, 100.0, 480.0, 350.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:03:55 +0000 Alpha 2 moved (10.0, 300.0, 700.0, 300.0) -> (520.0, 70.0, 480.0, 220.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:03:55 +0000 Beta moved (100.0, 60.0, 600.0, 200.0) -> (520.0, 350.0, 480.0, 300.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:03:58 +0000 mouseDown index=0 on=tab
+2026-12-24 14:04:01 +0000 finish dragging=true exact=true
+2026-12-24 14:04:01 +0000 join Beta -> Alpha 1
+2026-12-24 14:04:02 +0000 align Alpha 1 (0.0, 100.0, 480.0, 350.0) -> (300.0, 200.0, 350.0, 300.0)
+2026-12-24 14:04:08 +0000 align Alpha 1 (520.0, 350.0, 350.0, 300.0) -> (520.0, 350.0, 480.0, 300.0)
+2026-12-24 14:04:32 +0000 came to front Alpha 1
+2026-12-24 14:04:36 +0000 make room Alpha 1 (512.0, 31.0, 512.0, 682.0) -> (512.0, 57.0, 512.0, 656.0)
+2026-12-24 14:04:36 +0000 align Beta (512.0, 31.0, 512.0, 682.0) -> (512.0, 57.0, 512.0, 656.0)
+2026-12-24 14:04:40 +0000 came to front Beta
+2026-12-24 14:04:45 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:04:47 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 14:04:49 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:14:03 +0000 start trusted=true
+2026-12-24 14:14:03 +0000 strip tap started
+2026-12-24 14:14:03 +0000 cmd-W tap started
+2026-12-24 14:14:03 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:14:21 +0000 Alpha 1 moved (300.0, 200.0, 350.0, 300.0) -> (0.0, 100.0, 480.0, 350.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:14:21 +0000 Alpha 2 moved (10.0, 300.0, 700.0, 300.0) -> (520.0, 70.0, 480.0, 220.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:14:21 +0000 Beta moved (100.0, 60.0, 600.0, 200.0) -> (520.0, 350.0, 480.0, 300.0), but the mouse went down on Gamma: group stays
+2026-12-24 14:14:24 +0000 mouseDown index=0 on=tab
+2026-12-24 14:14:27 +0000 finish dragging=true exact=true
+2026-12-24 14:14:27 +0000 join Beta -> Alpha 1
+2026-12-24 14:14:28 +0000 align Alpha 1 (0.0, 100.0, 480.0, 350.0) -> (300.0, 200.0, 350.0, 300.0)
+2026-12-24 14:14:34 +0000 align Alpha 1 (520.0, 350.0, 350.0, 300.0) -> (520.0, 350.0, 480.0, 300.0)
+2026-12-24 14:14:58 +0000 came to front Alpha 1
+2026-12-24 14:15:01 +0000 make room Alpha 1 (512.0, 31.0, 512.0, 682.0) -> (512.0, 57.0, 512.0, 656.0)
+2026-12-24 14:15:01 +0000 align Beta (512.0, 31.0, 512.0, 682.0) -> (512.0, 57.0, 512.0, 656.0)
+2026-12-24 14:15:05 +0000 came to front Beta
+2026-12-24 14:15:11 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 56.0, 1024.0, 681.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false
+2026-12-24 14:15:13 +0000 new window Beta stays alone: appHadWindows=false allowed=true autoJoin=true resizable=true currentGroupTabs=1 currentGroupOnThisDesktop=true justSwitchedDesktop=false
+2026-12-24 14:15:15 +0000 screen frame=(0.0, 0.0, 1024.0, 768.0) visible=(0.0, 54.0, 1024.0, 683.0) safeTop=0.0 left=nil right=nil _HIHideMenuBar=nil menuBarOnScreen=Optional(true) autoHide=false

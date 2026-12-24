@@ -1,0 +1,106 @@
+PASS 没有权限时显示提示
+PASS 重开后面板正常
+PASS 按 esc 收起
+PASS 点菜单栏图标弹出
+测试机快慢：问 AlignMac .04248 秒，问 Alpha .03457 秒
+测试机快慢：问 AlignMac .03607 秒，问 Alpha .02525 秒
+测试机快慢：问 AlignMac .02378 秒，问 Alpha .02445 秒
+记下的窗口：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS 名字存下来了
+PASS 记下四个窗口
+PASS 点面板外面收起
+恢复打乱的窗口 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS 恢复打乱的窗口
+PASS 恢复后面板收起
+恢复最小化和隐藏的窗口 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS 恢复最小化和隐藏的窗口
+恢复退出的程序 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS 恢复退出的程序
+屏幕可用区域 0 31 1024 683
+PASS 摆法 左半边
+PASS 摆法 右半边
+PASS 摆法 上半边
+PASS 摆法 下半边
+PASS 摆法 左上角
+PASS 摆法 右上角
+PASS 摆法 左下角
+PASS 摆法 右下角
+PASS 摆法 左边三分之一
+PASS 摆法 中间三分之一
+PASS 摆法 右边三分之一
+PASS 摆法 左边三分之二
+PASS 摆法 右边三分之二
+PASS 摆法 铺满
+PASS 调整时面板不收起
+PASS 居中
+缩不到那么小的窗口靠右：Gamma 324 31 700 682
+PASS 有最小尺寸的窗口不伸出屏幕
+PASS 大小固定的窗口贴右下角
+PASS 更新成现在的五个窗口
+PASS ⌘Z 撤销更新
+PASS 改名按 esc 不改
+PASS 改名按 esc 面板还在
+PASS 点外面也存名字
+PASS 默认名字往下排
+PASS 删除
+PASS ⌘Z 撤销删除
+PASS 新布局滚到看得见
+PASS 左半边挪了窗口
+⌘Z 把窗口挪回去 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS ⌘Z 把窗口挪回去
+PASS ⌘Z 没有删布局
+PASS ⌘Z 后面板还在
+恢复 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;
+PASS 恢复
+⌘Z 把恢复布局前的窗口都挪回去 之后：Gamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;
+PASS ⌘Z 把恢复布局前的窗口都挪回去
+PASS 撤销恢复不动布局
+按钮上面 3 像素点偏了，窗口不动 之后：Gamma 200 90 760 520;Alpha2 10 300 700 300;Alpha1 300 200 350 300;
+PASS 按钮上面 3 像素点偏了，窗口不动
+PASS 提示少了哪个窗口
+PASS 提示自己消失
+PASS 按 esc 后松手不进框
+PASS fn 拖进框
+PASS ⌘Z 撤销 fn 拖窗口
+按着 fn 拖右下角后 Beta 100 60 342 272
+PASS 按着 fn 改大小不进框
+PASS 绕一圈回到原处松手也进框
+只剩：Beta 640 420 360 240;
+恢复成：Alpha1 0 40 500 400;Beta 520 310 480 330;Gamma 60 120 700 500;
+⌘Z 后其余窗口重新最小化（大写锁定） 之后：Beta 640 420 360 240;
+PASS ⌘Z 后其余窗口重新最小化（大写锁定）
+PASS 要撤销的窗口关了有提示
+PASS 没有窗口时说明原因
+PASS 没有窗口时没存
+PASS 没权限时显示按钮
+PASS 点别处面板收起
+PASS 打开开关后面板自己回来
+PASS 重开后布局还在
+重开 AlignMac 后恢复 之后：Alpha1 0 40 500 400;Alpha2 520 40 480 260;Beta 520 310 480 330;Gamma 60 120 700 500;Delta 604 383 420 332;
+PASS 重开 AlignMac 后恢复
+PASS fn 拖进虚线框
+  Beta 在 0 40 500 400
+  不按 fn 拖走后 Beta 在 408 313 500 400
+PASS 不按 fn 拖，大小不变
+PASS 不按 fn 拖，不进框
+WindowTabs 开着时恢复 之后：Alpha1 0 100 480 350;Alpha2 520 70 480 220;Beta 520 350 480 300;Gamma 60 130 700 500;
+PASS WindowTabs 开着时恢复
+合组后：Beta 300 200 350 300;Alpha1 300 200 350 300;Alpha2 520 70 480 220;Gamma 60 130 700 500;
+PASS fn 拖整组进虚线框
+拖走并缩小后：Beta 460 371 362 300;Alpha1 460 371 362 300;Alpha2 520 70 480 220;Gamma 60 130 700 500;
+WindowTabs 合组的窗口恢复 之后：Beta 520 350 480 300;Alpha1 520 350 480 300;Alpha2 520 70 480 220;Gamma 60 130 700 500;
+PASS WindowTabs 合组的窗口恢复
+PASS 合组恢复后换标签，位置还对
+PASS 合组的两个窗口一起到右半边
+合组调到右半边：Alpha1 512 57 512 656;Alpha2 520 70 480 220;Beta 512 57 512 656;Gamma 60 130 700 500;
+右半边之后再恢复组的大小 之后：Beta 520 350 480 300;Alpha1 520 350 480 300;Alpha2 520 70 480 220;Gamma 60 130 700 500;
+PASS 右半边之后再恢复组的大小
+组里的程序退出后恢复 之后：Beta 520 350 480 300;Alpha1 520 350 480 300;Alpha2 520 70 480 220;Gamma 60 130 700 500;
+PASS 组里的程序退出后恢复
+真软件：com.apple.Safari 10 40 580 650;com.apple.Terminal 520 40 492 184;com.apple.TextEdit 520 240 490 170;com.apple.finder 520 420 501 270;
+恢复后：com.apple.Safari 10 40 580 650;com.apple.Terminal 520 40 492 184;com.apple.TextEdit 520 240 490 170;com.apple.finder 520 420 501 270;
+PASS 真软件恢复
+重开后：com.apple.Safari 10 40 580 650;com.apple.Terminal 520 40 492 184;com.apple.TextEdit 520 240 490 170;com.apple.finder 520 420 501 270;
+PASS 真软件退出后恢复
+共 74 项通过，0 项没通过
+已发布 e00b2a9c25cbe623c46a5b8419ea638e7c0b05c0

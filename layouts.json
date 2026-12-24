@@ -1,0 +1,246 @@
+[
+  {
+    "id" : "C8D8F5B3-7B0A-470D-AB09-022E9626C9D2",
+    "name" : "上网查资料",
+    "windows" : [
+      {
+        "bundle" : "com.apple.Safari",
+        "frame" : [
+          [
+            10,
+            40
+          ],
+          [
+            580,
+            650
+          ]
+        ],
+        "pid" : 77509,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "Solomenn (里) · GitHub",
+        "windowID" : 1022
+      },
+      {
+        "bundle" : "com.apple.TextEdit",
+        "frame" : [
+          [
+            520,
+            240
+          ],
+          [
+            490,
+            170
+          ]
+        ],
+        "pid" : 77507,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "备忘.txt",
+        "windowID" : 1016
+      },
+      {
+        "bundle" : "com.apple.finder",
+        "frame" : [
+          [
+            520,
+            420
+          ],
+          [
+            501,
+            270
+          ]
+        ],
+        "pid" : 364,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "runner",
+        "windowID" : 1005
+      },
+      {
+        "bundle" : "com.apple.Terminal",
+        "frame" : [
+          [
+            520,
+            40
+          ],
+          [
+            492,
+            184
+          ]
+        ],
+        "pid" : 77505,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "runner — -bash — 65×9",
+        "windowID" : 1014
+      }
+    ]
+  },
+  {
+    "id" : "3F46C546-4AE2-48FD-BA35-40A2053E470E",
+    "name" : "写东西",
+    "windows" : [
+      {
+        "bundle" : "com.apple.Safari",
+        "frame" : [
+          [
+            100,
+            100
+          ],
+          [
+            800,
+            560
+          ]
+        ],
+        "pid" : 77509,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "Solomenn (里) · GitHub",
+        "windowID" : 1022
+      },
+      {
+        "bundle" : "com.apple.TextEdit",
+        "frame" : [
+          [
+            60,
+            60
+          ],
+          [
+            420,
+            500
+          ]
+        ],
+        "pid" : 77507,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "备忘.txt",
+        "windowID" : 1016
+      },
+      {
+        "bundle" : "com.apple.finder",
+        "frame" : [
+          [
+            480,
+            380
+          ],
+          [
+            520,
+            300
+          ]
+        ],
+        "pid" : 364,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "runner",
+        "windowID" : 1005
+      },
+      {
+        "bundle" : "com.apple.Terminal",
+        "frame" : [
+          [
+            480,
+            60
+          ],
+          [
+            499,
+            304
+          ]
+        ],
+        "pid" : 77505,
+        "screen" : {
+          "frame" : [
+            [
+              0,
+              0
+            ],
+            [
+              1024,
+              768
+            ]
+          ],
+          "uuid" : "0CAA0ABA-31E7-4FE2-A435-31BB30957F40"
+        },
+        "title" : "runner — -bash — 66×17",
+        "windowID" : 1014
+      }
+    ]
+  }
+]

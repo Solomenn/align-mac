@@ -1,0 +1,3 @@
+/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/tmp.UjEjq2qEh2/unzipped/AlignMac.app: replacing existing signature
+签名要求：designated => identifier "com.solomenn.alignmac" and certificate leaf = H"025630db9394ca3ab56f1c63de114a6551da2a1b"
+装好了：/Applications/AlignMac.app
