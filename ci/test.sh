@@ -1,0 +1,123 @@
+#!/bin/bash
+# 在真 Mac 上像用户一样操作 AlignMac：点面板、打字、恢复布局、调整窗口；每一步截图，结果写进 shots/result.txt
+set -x
+cd "$(dirname "$0")/.."
+S=$PWD/shots; B=$PWD/build; J=~/Library/Application\ Support/AlignMac/layouts.json
+shot() { screencapture -x "$S/$1.png"; }
+say() { echo "$*" >> "$S/result.txt"; }
+ok() { if [ "$2" = "$3" ]; then say "PASS $1"; else say "FAIL $1：现在是「$2」，应该是「$3」"; shot "FAIL-$1"; fi; }
+find_() { $B/Ctl find "$1"; }
+click() { P=$(find_ "$1"); [ "$P" = none ] && { say "FAIL 找不到按钮「$1」"; shot "FAIL-找不到-$1"; $B/Ctl tree >> "$S/tree.txt"; return 1; }; $B/Mouse click $P; }
+hover() { $B/Mouse hover $(find_ "$1"); sleep 0.4; }
+opened() { [ "$(find_ 保存当前布局)" = none ] && echo no || echo yes; }
+panel() { $B/Mouse hover 600 420; $B/Mouse chord 37 0; sleep 0.8; }      # ⌃⌥L
+names() { python3 -c "
+import json;print(','.join(l['name'] for l in json.load(open('$J'))))"; }
+count() { python3 -c "
+import json;print(len([l for l in json.load(open('$J')) if l['name']=='$1'][0]['windows']))"; }
+# 两份窗口清单差不多一样（每个数最多差 2）？
+same() { python3 - "$1" "$2" <<'P'
+import sys
+a,b=[[l.split() for l in x.strip().splitlines()] for x in sys.argv[1:]]
+print('yes' if len(a)==len(b) and all(p[0]==q[0] and all(abs(int(m)-int(n))<=2 for m,n in zip(p[1:],q[1:])) for p,q in zip(a,b)) else 'no')
+P
+}
+check() { sleep "${3:-1.5}"; N=$($B/Ctl list); say "$1 之后：$(echo "$N" | tr '\n' ';')"; ok "$1" "$(same "$N" "$2")" yes; }
+arrange() {
+  $B/Ctl set "Alpha 1" 0 40 500 400; $B/Ctl set "Alpha 2" 520 40 480 260; $B/Ctl set Beta 520 310 480 330; $B/Ctl set Gamma 60 120 700 500
+  for w in Gamma "Alpha 2" Beta "Alpha 1"; do $B/Ctl raise "$w"; sleep 0.4; done
+}
+mess() {
+  $B/Ctl set "Alpha 1" 300 200 350 300; $B/Ctl set "Alpha 2" 10 300 700 300; $B/Ctl set Beta 100 60 600 200; $B/Ctl set Gamma 200 90 760 520
+  for w in "Alpha 1" Beta "Alpha 2" Gamma; do $B/Ctl raise "$w"; sleep 0.4; done
+}
+rm -f "$J"; : > "$S/result.txt"
+
+# 1. 没有权限时的面板；打开权限后面板自己换成正常的
+sudo tccutil reset Accessibility com.solomenn.alignmac
+open /Applications/AlignMac.app; sleep 3; shot 01-没有权限
+sudo python3 ci/grant.py "$PWD" > "$S/grant.txt" 2>&1; sleep 4; shot 02-打开权限后
+ok "打开权限后面板换成正常的" "$(opened)" yes
+if [ "$(opened)" = no ]; then pkill -x AlignMac; sleep 1; open /Applications/AlignMac.app; sleep 3; ok "重开后面板正常" "$(opened)" yes; fi
+$B/Mouse key 53 0 0; sleep 0.5; ok "按 esc 收起" "$(opened)" no
+click AlignMac; sleep 0.8; ok "点菜单栏图标弹出" "$(opened)" yes; shot 03-点菜单栏图标
+
+# 2. 摆好四个窗口，保存，直接打字改名
+$B/Mouse key 53 0 0
+for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done
+sleep 1.5; arrange; sleep 0.5; WANT=$($B/Ctl list); say "记下的窗口：$(echo "$WANT" | tr '\n' ';')"
+panel; shot 04-面板; click 保存当前布局; sleep 0.8; shot 05-保存后改名
+$B/Mouse type 写代码; sleep 0.3; $B/Mouse key 36 0 0; sleep 0.5; shot 06-改好名
+ok "名字存下来了" "$(names)" 写代码; ok "记下四个窗口" "$(count 写代码)" 4
+$B/Mouse click 1000 700; sleep 0.5; ok "点面板外面收起" "$(opened)" no
+
+# 3. 打乱位置和前后顺序 → 恢复
+mess; sleep 0.5; shot 07-打乱; panel; hover "恢复 写代码"; shot 08-鼠标移到布局上; click "恢复 写代码"; check "恢复打乱的窗口" "$WANT" 2; shot 09-恢复后
+ok "恢复后面板收起" "$(opened)" no
+# 4. 最小化一个、隐藏一个程序 → 恢复
+$B/Ctl minimize Beta; $B/Ctl hide "Alpha 1"; sleep 1.5; shot 10-最小化和隐藏; panel; click "恢复 写代码"; check "恢复最小化和隐藏的窗口" "$WANT" 3
+# 5. 关掉一个窗口（程序还开着）、退出两个程序 → 恢复（Beta 打开 1 秒后会自己改大小）
+$B/Ctl close Gamma; osascript -e 'quit app id "com.solomenn.dummy.Alpha"' -e 'quit app id "com.solomenn.dummy.Beta"'; pkill -x Alpha; pkill -x Beta; sleep 1.5; shot 11-退出程序后
+panel; click "恢复 写代码"; check "恢复退出的程序" "$WANT" 8; shot 12-重新打开并摆好
+
+# 6. 调整当前窗口：15 种摆法，每种都和算出来的位置比
+read -r VX VY VW VH <<< "$($B/Ctl visible)"; say "屏幕可用区域 $VX $VY $VW $VH"
+$B/Ctl raise "Alpha 1"; sleep 0.5; panel; shot 13-调整窗口
+while read -r NAME X0 X1 Y0 Y1; do
+  click "$NAME"; sleep 0.5; GOT=$($B/Ctl list | grep Alpha1 | cut -d' ' -f2-)
+  WANT1=$(python3 -c "
+f=lambda o,l,s:round(o+l*eval(s))
+x0,x1,y0,y1=f($VX,$VW,'$X0'),f($VX,$VW,'$X1'),f($VY,$VH,'$Y0'),f($VY,$VH,'$Y1');print(x0,y0,x1-x0,y1-y0)")
+  ok "摆法 $NAME" "$(same "x $GOT" "x $WANT1")" yes; [ "$(same "x $GOT" "x $WANT1")" = yes ] || say "  得到 $GOT，算出来 $WANT1"
+done <<'L'
+左半边 0 1/2 0 1
+右半边 1/2 1 0 1
+上半边 0 1 0 1/2
+下半边 0 1 1/2 1
+左上角 0 1/2 0 1/2
+右上角 1/2 1 0 1/2
+左下角 0 1/2 1/2 1
+右下角 1/2 1 1/2 1
+左边三分之一 0 1/3 0 1
+中间三分之一 1/3 2/3 0 1
+右边三分之一 2/3 1 0 1
+左边三分之二 0 2/3 0 1
+右边三分之二 1/3 1 0 1
+铺满 0 1 0 1
+L
+ok "调整时面板不收起" "$(opened)" yes; shot 14-铺满
+$B/Ctl set "Alpha 1" 0 40 500 400; sleep 0.3; click 居中，大小不变; sleep 0.5
+G=$($B/Ctl list | grep Alpha1); ok "居中" "$(same "$G" "Alpha1 $((VX+VW/2-250)) $((VY+VH/2-200)) 500 400")" yes
+$B/Mouse key 53 0 0; $B/Ctl raise Gamma; sleep 0.5; panel; click 右边三分之一; sleep 0.6
+G=$($B/Ctl list | grep Gamma); say "缩不到那么小的窗口靠右：$G"; ok "有最小尺寸的窗口不伸出屏幕" "$(python3 -c "
+t='$G'.split();print('yes' if abs(int(t[1])+int(t[3])-($VX+$VW))<=2 and int(t[3])>=700 else 'no')")" yes; shot 15-最小尺寸
+$B/Mouse key 53 0 0; open $B/Delta.app; sleep 2; panel; click 右下角; sleep 0.6
+G=$($B/Ctl list | grep Delta); ok "大小固定的窗口贴右下角" "$(python3 -c "
+t='$G'.split();print('yes' if abs(int(t[1])+int(t[3])-($VX+$VW))<=2 and abs(int(t[2])+int(t[4])-($VY+$VH))<=2 else 'no')")" yes
+$B/Mouse key 53 0 0
+
+# 7. 更新、改名、撤销、删除
+WANT2=$($B/Ctl list); panel; hover "恢复 写代码"; click 用现在的窗口更新; sleep 0.6; ok "更新成现在的五个窗口" "$(count 写代码)" 5; shot 16-更新后
+$B/Mouse cmd 6 0; sleep 0.5; ok "⌘Z 撤销更新" "$(count 写代码)" 4
+P=($(find_ "恢复 写代码")); $B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; $B/Mouse key 53 0 0; sleep 0.4; ok "改名按 esc 不改" "$(names)" 写代码; ok "改名按 esc 面板还在" "$(opened)" yes
+$B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; sleep 0.2; shot 17-改名中; $B/Mouse click 1000 700; sleep 0.5; ok "点外面也存名字" "$(names)" 看论文
+panel; for i in 1 2 3; do click 保存当前布局; sleep 0.5; $B/Mouse key 36 0 0; sleep 0.4; done; ok "默认名字往下排" "$(names)" "看论文,布局 1,布局 2,布局 3"; shot 18-四个布局
+hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+28)) $((PT[1]-34)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
+$B/Mouse cmd 6 0; sleep 0.4; ok "⌘Z 撤销删除" "$(names)" "看论文,布局 1,布局 2,布局 3"
+click 设置; sleep 0.8; shot 19-设置菜单; $B/Mouse key 53 0 0; sleep 0.4; $B/Mouse key 53 0 0
+for i in 1 2 3 4 5 6 7; do [ "$(opened)" = no ] && panel; click 保存当前布局; sleep 0.4; $B/Mouse key 36 0 0; sleep 0.3; done; shot 20-十几个布局; ok "新布局滚到看得见" "$(names | tr ',' '\n' | wc -l | tr -d ' ')" 11
+$B/Mouse key 53 0 0
+# 8. 退出再打开还记得；深色模式
+pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
+osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
+pkill -x Delta
+
+# 9. 和 WindowTabs 一起用：先不分组，再把 Alpha 1 和 Beta 合成一组
+if [ -d /Applications/WindowTabs.app ]; then
+  sleep 1; arrange; sleep 0.5; open /Applications/WindowTabs.app; sleep 5; arrange; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
+  panel; click 保存当前布局; sleep 0.4; $B/Mouse type 标签; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0
+  mess; sleep 1; panel; click "恢复 标签"; check "WindowTabs 开着时恢复" "$W" 3; shot 24-WindowTabs恢复后
+  pkill -x WindowTabs; sleep 1
+fi
+cp ~/Library/Logs/AlignMac.log "$S/"; cp "$J" "$S/layouts.json"
+say "共 $(grep -c ^PASS "$S/result.txt") 项通过，$(grep -c ^FAIL "$S/result.txt") 项没通过"

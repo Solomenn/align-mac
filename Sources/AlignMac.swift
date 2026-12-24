@@ -1,0 +1,950 @@
+// AlignMac：记住一整套窗口的位置和大小，点一下全部摆回去；也能把当前窗口摆成半屏、四分之一屏、三分之一屏等
+// 整个程序都在这一个文件里：
+//   Layout、SavedWindow、SavedScreen  存进硬盘的数据
+//   Store                             读写 ~/Library/Application Support/AlignMac/layouts.json
+//   snapshot()                        把屏幕上现在的窗口记成一个布局
+//   Restorer                          照一个布局把窗口摆回去
+//   Place、adjust()                   把当前窗口摆成半屏、三分之一屏等
+//   CardView、PlaceButton、Panel      点菜单栏图标弹出来的面板
+//   AppDelegate                       菜单栏图标、快捷键 ⌃⌥L、启动
+// 文件里窗口的位置一律以主屏幕左上角为原点，往下为正（和系统的辅助功能接口一致）
+import Carbon.HIToolbox
+import Cocoa
+import ServiceManagement
+
+// 系统没有公开的接口：从辅助功能的窗口对象拿到窗口编号
+@_silgen_name("_AXUIElementGetWindow")
+func _AXUIElementGetWindow(_ element: AXUIElement, _ id: UnsafeMutablePointer<CGWindowID>) -> AXError
+
+func log(_ text: String) {
+    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/AlignMac.log")
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(text)\n"
+    // 日志超过 1 MB → 清空重写
+    if let n = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int, n > 1_000_000 { try? FileManager.default.removeItem(at: url) }
+    if let h = try? FileHandle(forWritingTo: url) {
+        h.seekToEndOfFile()
+        h.write(Data(line.utf8))
+        try? h.close()
+    } else {
+        try? Data(line.utf8).write(to: url)
+    }
+}
+
+// MARK: - 屏幕
+
+func primaryHeight() -> CGFloat { NSScreen.screens.first?.frame.height ?? 0 }
+
+// 左下角为原点的矩形和左上角为原点的矩形互相换算（两个方向的算式相同）
+func flip(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: primaryHeight() - r.maxY, width: r.width, height: r.height) }
+
+extension NSScreen {
+    // 显示器的固定编号：拔掉再插上还是同一个
+    var uuid: String {
+        guard let n = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID,
+              let u = CGDisplayCreateUUIDFromDisplayID(n)?.takeRetainedValue() else { return "" }
+        return CFUUIDCreateString(nil, u) as String
+    }
+}
+
+func overlap(_ a: CGRect, _ b: CGRect) -> CGFloat {
+    let i = a.intersection(b)
+    return i.isNull ? 0 : i.width * i.height
+}
+
+// 窗口 f 大半在哪个屏幕上；哪个屏幕都不沾时是主屏幕
+func screen(of f: CGRect) -> NSScreen? {
+    let best = NSScreen.screens.max { overlap(flip($0.frame), f) < overlap(flip($1.frame), f) }
+    return best.flatMap { overlap(flip($0.frame), f) > 0 ? $0 : nil } ?? NSScreen.screens.first
+}
+
+// MARK: - 存进硬盘的数据
+
+struct SavedScreen: Codable, Equatable {
+    var uuid: String
+    var frame: CGRect
+}
+
+struct SavedWindow: Codable {
+    var bundle: String      // 程序编号，例如 com.apple.Safari
+    var title: String
+    var windowID: UInt32    // 窗口编号：窗口一直没关时，靠它认出是同一个窗口
+    var pid: Int32
+    var frame: CGRect
+    var screen: SavedScreen
+}
+
+struct Layout: Codable {
+    var id = UUID()
+    var name: String
+    var windows: [SavedWindow]      // 从最前面的窗口排到最后面的窗口
+}
+
+@MainActor
+final class Store {
+    private let url: URL
+    private(set) var layouts: [Layout] = []
+    private var history: [[Layout]] = []        // 每次改动之前的样子，⌘Z 用
+
+    init() {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AlignMac")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        url = dir.appendingPathComponent("layouts.json")
+        guard let data = try? Data(contentsOf: url) else { return }
+        do {
+            layouts = try JSONDecoder().decode([Layout].self, from: data)
+        } catch {
+            // 文件读不懂 → 改名留着，不覆盖掉
+            log("layouts.json unreadable: \(error)")
+            try? FileManager.default.moveItem(at: url, to: dir.appendingPathComponent("layouts-unreadable-\(Int(Date().timeIntervalSince1970)).json"))
+        }
+    }
+
+    func change(_ edit: (inout [Layout]) -> Void) {
+        history.append(layouts)
+        edit(&layouts)
+        write()
+    }
+
+    func undo() {
+        guard let last = history.popLast() else { return }
+        layouts = last
+        write()
+    }
+
+    private func write() {
+        let e = JSONEncoder()
+        e.outputFormatting = [.prettyPrinted, .sortedKeys]
+        do { try e.encode(layouts).write(to: url, options: .atomic) } catch { log("save failed: \(error)") }
+    }
+
+    // 新布局的默认名字："布局 1"、"布局 2"……取第一个没用过的
+    func freshName() -> String {
+        var n = 1
+        while layouts.contains(where: { $0.name == "布局 \(n)" }) { n += 1 }
+        return "布局 \(n)"
+    }
+}
+
+// MARK: - 辅助功能接口：读窗口、挪窗口
+
+func axValue(_ e: AXUIElement, _ attr: String) -> CFTypeRef? {
+    var v: CFTypeRef?
+    return AXUIElementCopyAttributeValue(e, attr as CFString, &v) == .success ? v : nil
+}
+
+func axFrame(_ e: AXUIElement) -> CGRect? {
+    guard let p = axValue(e, kAXPositionAttribute), let s = axValue(e, kAXSizeAttribute) else { return nil }
+    var r = CGRect.zero
+    AXValueGetValue(p as! AXValue, .cgPoint, &r.origin)
+    AXValueGetValue(s as! AXValue, .cgSize, &r.size)
+    return r
+}
+
+func axApp(_ pid: pid_t) -> AXUIElement {
+    let app = AXUIElementCreateApplication(pid)
+    AXUIElementSetMessagingTimeout(app, 1)      // 程序卡死时最多等 1 秒
+    return app
+}
+
+// 把窗口挪到 r、改成 r 那么大
+//   先挪再改大小再挪一次：窗口还在小屏幕上时，系统不让它变得比那个屏幕大；改完大小后位置又可能被系统推开
+func axSetFrame(_ e: AXUIElement, pid: pid_t, _ r: CGRect) {
+    var origin = r.origin
+    var size = r.size
+    guard let p = AXValueCreate(.cgPoint, &origin), let s = AXValueCreate(.cgSize, &size) else { return }
+    // 有的程序（例如 Chrome）打开了"增强界面"，挪窗口会带动画、停在半路 → 先关掉，挪完再打开
+    let app = axApp(pid)
+    let enhanced = axValue(app, "AXEnhancedUserInterface") as? Bool == true
+    if enhanced { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse) }
+    AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, p)
+    AXUIElementSetAttributeValue(e, kAXSizeAttribute as CFString, s)
+    AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, p)
+    if enhanced { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+}
+
+struct Live {
+    let element: AXUIElement
+    let id: CGWindowID
+    let pid: pid_t
+    var title: String { axValue(element, kAXTitleAttribute) as? String ?? "" }
+}
+
+// 一个程序现在的普通窗口（菜单、弹出框、全屏的窗口不算；最小化的算）
+func liveWindows(_ pid: pid_t) -> [Live] {
+    guard let list = axValue(axApp(pid), kAXWindowsAttribute) as? [AXUIElement] else { return [] }
+    return list.compactMap { e in
+        var id: CGWindowID = 0
+        guard _AXUIElementGetWindow(e, &id) == .success,
+              axValue(e, kAXSubroleAttribute) as? String == kAXStandardWindowSubrole || axValue(e, kAXMinimizedAttribute) as? Bool == true,
+              axValue(e, "AXFullScreen") as? Bool != true else { return nil }
+        return Live(element: e, id: id, pid: pid)
+    }
+}
+
+// 屏幕上现在看得到的窗口（被别的窗口挡住的也算），从最前面排到最后面
+func onScreen() -> [(id: CGWindowID, pid: pid_t)] {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    return list.compactMap { w in
+        guard w[kCGWindowLayer as String] as? Int == 0, let id = w[kCGWindowNumber as String] as? CGWindowID,
+              let pid = w[kCGWindowOwnerPID as String] as? pid_t, pid != getpid() else { return nil }
+        return (id, pid)
+    }
+}
+
+// 把屏幕上现在的窗口记下来
+func snapshot() -> [SavedWindow] {
+    let order = onScreen()
+    var live: [CGWindowID: Live] = [:]
+    for pid in Set(order.map { $0.pid }) { for w in liveWindows(pid) { live[w.id] = w } }
+    return order.compactMap { o in
+        guard let w = live[o.id], let f = axFrame(w.element), let s = screen(of: f),
+              let bundle = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier else { return nil }
+        return SavedWindow(bundle: bundle, title: w.title, windowID: o.id, pid: o.pid, frame: f,
+                           screen: SavedScreen(uuid: s.uuid, frame: flip(s.frame)))
+    }
+}
+
+// MARK: - 照布局把窗口摆回去
+
+// 记下的窗口现在该摆在哪里：
+//   记下时的那个显示器还在 → 摆在那个显示器上；不在（例如外接显示器拔了）→ 摆在主屏幕上
+//   显示器大小和记下时一样 → 位置和大小照原样；不一样 → 按比例缩放
+func target(of w: SavedWindow) -> CGRect {
+    let old = w.screen.frame
+    guard let s = NSScreen.screens.first(where: { $0.uuid == w.screen.uuid }) ?? NSScreen.screens.first, old.width > 0, old.height > 0 else { return w.frame }
+    let new = flip(s.frame)
+    let kx = new.width / old.width, ky = new.height / old.height
+    return CGRect(x: new.minX + (w.frame.minX - old.minX) * kx, y: new.minY + (w.frame.minY - old.minY) * ky,
+                  width: w.frame.width * kx, height: w.frame.height * ky).integral
+}
+
+func near(_ a: CGRect, _ b: CGRect) -> Bool {
+    abs(a.minX - b.minX) < 2 && abs(a.minY - b.minY) < 2 && abs(a.width - b.width) < 2 && abs(a.height - b.height) < 2
+}
+
+@MainActor
+final class Restorer {
+    struct Job {
+        let saved: SavedWindow
+        let target: CGRect
+        var live: Live?     // 找到的窗口；还没找到时是 nil
+    }
+    private var run = 0     // 第几次恢复；又点了一个布局时，上一次没做完的就停下
+    private var jobs: [Job] = []
+    private var opened: [String: Date?] = [:]   // 这次替用户打开的程序 → 它第一次露出窗口的时间
+    private var started = Date()
+
+    // 一次恢复按顺序做：
+    //   1. 布局里的程序没开，或者开着但一个窗口都没有？→ 打开它；被隐藏了？→ 让它显示
+    //   2. 找到布局里每个窗口对应的是现在哪个窗口，摆回去；刚打开的程序最多等 20 秒
+    //   3. 半秒后检查一遍，没摆到位的再摆一次（有的程序打开后会自己改窗口大小）
+    //   4. 按布局里的前后顺序叠好
+    // 布局里没有的窗口不动
+    func start(_ layout: Layout) {
+        run += 1
+        started = Date()
+        opened = [:]
+        jobs = layout.windows.map { Job(saved: $0, target: target(of: $0), live: nil) }
+        log("restore \(layout.name): \(jobs.count) windows")
+        for bundle in Set(jobs.map { $0.saved.bundle }) {
+            let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first
+            if let app, app.isHidden {
+                app.unhide()
+                AXUIElementSetAttributeValue(axApp(app.processIdentifier), kAXHiddenAttribute as CFString, kCFBooleanFalse)
+            }
+            if let app, !liveWindows(app.processIdentifier).isEmpty { continue }
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else {
+                log("\(bundle) is not installed any more")
+                jobs.removeAll { $0.saved.bundle == bundle }
+                continue
+            }
+            opened[bundle] = .some(nil)
+            let c = NSWorkspace.OpenConfiguration()
+            c.activates = false
+            NSWorkspace.shared.openApplication(at: url, configuration: c) { _, error in
+                if let error { log("open \(bundle) failed: \(error.localizedDescription)") }
+            }
+        }
+        place(run, raised: false)
+    }
+
+    private func after(_ s: Double, _ me: Int, _ work: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { MainActor.assumeIsolated { if me == self.run { work() } } }
+    }
+
+    private func place(_ me: Int, raised: Bool) {
+        var waiting = false
+        for bundle in Set(jobs.filter { $0.live == nil }.map { $0.saved.bundle }) {
+            var live: [Live] = []
+            for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundle) { live += liveWindows(app.processIdentifier) }
+            let need = jobs.filter { $0.saved.bundle == bundle }.count
+            if let first = opened[bundle] {
+                // 刚打开的程序：窗口还没到齐就接着等；露出第一个窗口 2 秒后还不够，就按现有的摆
+                if first == nil, !live.isEmpty { opened[bundle] = .some(Date()) }
+                let shown = (opened[bundle] ?? nil).map { Date().timeIntervalSince($0) }
+                if live.count < need, shown ?? 0 < 2, Date().timeIntervalSince(started) < 20 { waiting = true; continue }
+            }
+            match(bundle, live)
+        }
+        // 先把现在就有的窗口叠好，不等刚打开的程序
+        if !raised { fix(me, tries: 2); raise(me) }
+        if waiting { after(0.25, me) { self.place(me, raised: true) }; return }
+        if raised {
+            fix(me, tries: 4)
+            // 等程序打开的这段时间里，用户已经点了鼠标或按了键盘 → 窗口的前后顺序不再动，免得打断用户
+            let idle = min(CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown),
+                           CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown))
+            if idle > Date().timeIntervalSince(started) - 0.5 { raise(me) }
+        }
+    }
+
+    // 布局里 bundle 这个程序的每个窗口，对应现在的哪个窗口？依次按：
+    //   窗口编号一样（窗口一直没关过）→ 标题一样 → 剩下的按前后顺序一个对一个
+    //   例：记下时 Safari 有"新闻""邮箱"两个窗口，重开 Safari 后先认标题是"新闻"的，剩下那个窗口就当成"邮箱"
+    private func match(_ bundle: String, _ all: [Live]) {
+        let z = Dictionary(uniqueKeysWithValues: onScreen().enumerated().map { ($1.id, $0) })
+        var free = all.filter { w in !jobs.contains { $0.live?.id == w.id } }.sorted { z[$0.id] ?? .max < z[$1.id] ?? .max }
+        let todo = jobs.indices.filter { jobs[$0].saved.bundle == bundle && jobs[$0].live == nil }
+        func take(_ i: Int, _ same: (Live) -> Bool) {
+            guard jobs[i].live == nil, let k = free.firstIndex(where: same) else { return }
+            jobs[i].live = free.remove(at: k)
+        }
+        for i in todo { take(i) { $0.id == self.jobs[i].saved.windowID && $0.pid == self.jobs[i].saved.pid } }
+        for i in todo where !jobs[i].saved.title.isEmpty { take(i) { $0.title == self.jobs[i].saved.title } }
+        for i in todo { take(i) { _ in true } }
+        for i in todo {
+            guard let w = jobs[i].live else { log("no window for \(bundle) \(jobs[i].saved.title)"); continue }
+            if axValue(w.element, kAXMinimizedAttribute) as? Bool == true {
+                AXUIElementSetAttributeValue(w.element, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+            }
+            axSetFrame(w.element, pid: w.pid, jobs[i].target)
+        }
+        // 窗口比记下时少的，摆不了，不再找
+        jobs.removeAll { $0.saved.bundle == bundle && $0.live == nil }
+    }
+
+    private func fix(_ me: Int, tries: Int) {
+        after(0.5, me) {
+            var again = false
+            for j in self.jobs {
+                guard let w = j.live, let f = axFrame(w.element), !near(f, j.target) else { continue }
+                axSetFrame(w.element, pid: w.pid, j.target)
+                again = true
+            }
+            // 用户自己开始拖窗口了 → 不再纠正
+            if NSEvent.pressedMouseButtons != 0 { return }
+            if again, tries > 1 { self.fix(me, tries: tries - 1) }
+        }
+    }
+
+    // 把布局里的窗口按记下的前后顺序叠好：从最后面的开始，一个个提到最前面
+    //   现在的顺序已经对了（布局里的窗口在最上面，前后也一致）→ 什么都不做，免得窗口闪
+    private func raise(_ me: Int) {
+        after(0.15, me) {
+            let want = self.jobs.compactMap { $0.live }
+            let now = onScreen().map { $0.id }
+            if Array(now.prefix(want.count)) == want.map({ $0.id }) { return }
+            self.raise(me, want.reversed())
+        }
+    }
+
+    private func raise(_ me: Int, _ rest: [Live]) {
+        guard let w = rest.first else { return }
+        AXUIElementSetAttributeValue(axApp(w.pid), kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        AXUIElementSetAttributeValue(w.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+        AXUIElementPerformAction(w.element, kAXRaiseAction as CFString)
+        after(0.06, me) { self.raise(me, Array(rest.dropFirst())) }
+    }
+}
+
+// MARK: - 调整当前窗口
+
+// 一种摆法：占屏幕可用区域（除去菜单栏和程序坞）的哪一块，用 0 到 1 的比例表示，左上角为原点；unit 是 nil 表示大小不变、挪到正中
+struct Place {
+    let name: String
+    let unit: CGRect?
+    static let rows: [[Place]] = [
+        [.init("左半边", 0, 0, 1 / 2, 1), .init("右半边", 1 / 2, 0, 1 / 2, 1), .init("上半边", 0, 0, 1, 1 / 2), .init("下半边", 0, 1 / 2, 1, 1 / 2),
+         .init("左上角", 0, 0, 1 / 2, 1 / 2), .init("右上角", 1 / 2, 0, 1 / 2, 1 / 2), .init("左下角", 0, 1 / 2, 1 / 2, 1 / 2), .init("右下角", 1 / 2, 1 / 2, 1 / 2, 1 / 2)],
+        [.init("左边三分之一", 0, 0, 1 / 3, 1), .init("中间三分之一", 1 / 3, 0, 1 / 3, 1), .init("右边三分之一", 2 / 3, 0, 1 / 3, 1),
+         .init("左边三分之二", 0, 0, 2 / 3, 1), .init("右边三分之二", 1 / 3, 0, 2 / 3, 1), .init("铺满", 0, 0, 1, 1), .init(name: "居中，大小不变", unit: nil)],
+    ]
+    init(name: String, unit: CGRect?) { self.name = name; self.unit = unit }
+    init(_ name: String, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { self.init(name: name, unit: CGRect(x: x, y: y, width: w, height: h)) }
+}
+
+// 程序 app 的当前窗口
+func focusedWindow(_ app: NSRunningApplication?) -> Live? {
+    guard let app, let v = axValue(axApp(app.processIdentifier), kAXFocusedWindowAttribute) ?? axValue(axApp(app.processIdentifier), kAXMainWindowAttribute),
+          CFGetTypeID(v) == AXUIElementGetTypeID() else { return nil }
+    var id: CGWindowID = 0
+    let e = v as! AXUIElement
+    guard _AXUIElementGetWindow(e, &id) == .success, axValue(e, "AXFullScreen") as? Bool != true else { return nil }
+    return Live(element: e, id: id, pid: app.processIdentifier)
+}
+
+func adjust(_ w: Live, _ place: Place) {
+    guard let f = axFrame(w.element), let s = screen(of: f) else { return }
+    let v = flip(s.visibleFrame)
+    guard let u = place.unit else {
+        let r = CGRect(x: v.midX - f.width / 2, y: max(v.minY, v.midY - f.height / 2), width: f.width, height: f.height)
+        axSetFrame(w.element, pid: w.pid, r.integral)
+        return
+    }
+    // 左右两边各自取整，相邻两块正好贴在一起，不留缝也不重叠
+    let x0 = (v.minX + v.width * u.minX).rounded(), x1 = (v.minX + v.width * u.maxX).rounded()
+    let y0 = (v.minY + v.height * u.minY).rounded(), y1 = (v.minY + v.height * u.maxY).rounded()
+    let r = CGRect(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    axSetFrame(w.element, pid: w.pid, r)
+    // 窗口有最小尺寸，缩不到 r 那么小，或者大小固定？→ 贴着 r 靠屏幕边的那一侧放，不伸到屏幕外面
+    guard let got = axFrame(w.element), abs(got.width - r.width) > 1 || abs(got.height - r.height) > 1 else { return }
+    let x = u.maxX > 0.99 && u.minX > 0 ? r.maxX - got.width : u.minX > 0 ? r.midX - got.width / 2 : r.minX
+    let y = u.minY > 0 ? r.maxY - got.height : r.minY
+    axSetFrame(w.element, pid: w.pid, CGRect(origin: CGPoint(x: max(v.minX, x), y: max(v.minY, y)), size: got.size))
+}
+
+// MARK: - 面板里的零件
+
+@MainActor var icons: [String: NSImage] = [:]
+@MainActor func icon(_ bundle: String) -> NSImage {
+    if let i = icons[bundle] { return i }
+    let i = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle).map { NSWorkspace.shared.icon(forFile: $0.path) }
+        ?? NSWorkspace.shared.icon(for: .applicationBundle)
+    icons[bundle] = i
+    return i
+}
+
+// 能点的方块：鼠标移上去变亮，点一下执行 onClick
+@MainActor
+class Tile: NSView {
+    var hovering = false { didSet { if hovering != oldValue { needsDisplay = true; hoverChanged() } } }
+    var onClick: () -> Void = {}
+    func hoverChanged() {}
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func mouseDown(with event: NSEvent) {}
+    override func mouseUp(with event: NSEvent) { if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick() } }
+
+    func describe(_ label: String) {
+        toolTip = label
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityLabel(label)
+    }
+    override func accessibilityPerformPress() -> Bool { onClick(); return true }
+}
+
+// 只有一个图标的小按钮
+@MainActor
+final class IconButton: Tile {
+    private let symbol: String
+    private let size: CGFloat
+    init(_ symbol: String, _ label: String, size: CGFloat = 12, _ click: @escaping () -> Void) {
+        self.symbol = symbol
+        self.size = size
+        super.init(frame: NSRect(x: 0, y: 0, width: 22, height: 22))
+        onClick = click
+        describe(label)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    var backed = false      // 压在缩略图上的按钮垫一个圆底，看得清
+    override func draw(_ dirtyRect: NSRect) {
+        if backed || hovering {
+            (backed ? NSColor.windowBackgroundColor : NSColor.labelColor.withAlphaComponent(0.1)).setFill()
+            NSBezierPath(ovalIn: bounds.insetBy(dx: 1, dy: 1)).fill()
+        }
+        let c = NSImage.SymbolConfiguration(pointSize: size, weight: .medium)
+            .applying(.init(paletteColors: [hovering ? .controlAccentColor : .labelColor]))
+        guard let i = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(c) else { return }
+        i.draw(in: NSRect(x: bounds.midX - i.size.width / 2, y: bounds.midY - i.size.height / 2, width: i.size.width, height: i.size.height),
+               from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
+}
+
+// 一种摆法的按钮：画一个小屏幕，窗口要占的那一块涂上颜色
+@MainActor
+final class PlaceButton: Tile {
+    private let place: Place
+    init(_ p: Place, _ click: @escaping () -> Void) {
+        place = p
+        super.init(frame: NSRect(x: 0, y: 0, width: 43, height: 32))
+        onClick = click
+        describe(p.name)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func draw(_ dirtyRect: NSRect) {
+        if hovering {
+            NSColor.labelColor.withAlphaComponent(0.1).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 7, yRadius: 7).fill()
+        }
+        let s = NSRect(x: bounds.midX - 13, y: bounds.midY - 9, width: 26, height: 18)
+        let color = hovering ? NSColor.controlAccentColor : NSColor.labelColor.withAlphaComponent(0.75)
+        color.setStroke()
+        let edge = NSBezierPath(roundedRect: s.insetBy(dx: 0.6, dy: 0.6), xRadius: 4, yRadius: 4)
+        edge.lineWidth = 1.2
+        edge.stroke()
+        let inner = s.insetBy(dx: 3, dy: 3), u = place.unit ?? CGRect(x: 0.25, y: 0.2, width: 0.5, height: 0.6)
+        color.setFill()
+        NSBezierPath(roundedRect: NSRect(x: inner.minX + inner.width * u.minX, y: inner.minY + inner.height * u.minY,
+                                         width: inner.width * u.width, height: inner.height * u.height), xRadius: 1.5, yRadius: 1.5).fill()
+    }
+}
+
+// 一个布局的卡片：上面是缩略图，下面是名字
+//   点缩略图 → 恢复这个布局；点名字 → 改名；鼠标移上去 → 右上角出现"更新"和"删除"两个按钮
+@MainActor
+final class CardView: Tile, NSTextFieldDelegate {
+    static let size = NSSize(width: 114, height: 98)
+    static let thumb = NSRect(x: 0, y: 0, width: 114, height: 74)
+    private let layout_: Layout?        // nil：最后那张"+"卡片
+    let field = NSTextField(labelWithString: "")
+    private var buttons: [IconButton] = []
+    var onRename: (String) -> Void = { _ in }
+    private var editing = false
+
+    init(_ l: Layout?, update: @escaping () -> Void = {}, delete: @escaping () -> Void = {}) {
+        layout_ = l
+        super.init(frame: NSRect(origin: .zero, size: CardView.size))
+        field.stringValue = l?.name ?? "保存当前布局"
+        field.font = .systemFont(ofSize: 12)
+        field.textColor = l == nil ? .secondaryLabelColor : .labelColor
+        field.alignment = .center
+        field.lineBreakMode = .byTruncatingTail
+        field.cell?.isScrollable = false
+        field.delegate = self
+        field.focusRingType = .none
+        field.frame = NSRect(x: 0, y: 78, width: 114, height: 18)
+        addSubview(field)
+        describe(l.map { "恢复 \($0.name)" } ?? "保存当前布局")
+        toolTip = nil
+        guard l != nil else { return }
+        buttons = [IconButton("arrow.triangle.2.circlepath", "用现在的窗口更新", size: 10, update), IconButton("trash", "删除", size: 10, delete)]
+        for (i, b) in buttons.enumerated() {
+            b.backed = true
+            b.isHidden = true
+            b.setFrameOrigin(NSPoint(x: 114 - 50 + CGFloat(i) * 24, y: 4))
+            addSubview(b)
+        }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hoverChanged() { buttons.forEach { $0.isHidden = !hovering } }
+
+    // 名字没在编辑时，点在名字上算点在卡片上
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let v = super.hitTest(point)
+        return v === field && !editing ? self : v
+    }
+    override func mouseUp(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        guard bounds.contains(p) else { return }
+        if layout_ != nil, p.y > CardView.thumb.maxY { edit() } else { onClick() }
+    }
+
+    func edit() {
+        editing = true
+        field.isEditable = true
+        field.isSelectable = true
+        field.drawsBackground = true
+        field.backgroundColor = .textBackgroundColor
+        window?.makeFirstResponder(field)
+        field.currentEditor()?.selectAll(nil)
+    }
+    // 回车或点别的地方 → 用新名字；esc → 不改；清空 → 不改
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+        guard command == #selector(NSResponder.cancelOperation(_:)) else { return false }
+        field.stringValue = layout_?.name ?? ""
+        window?.makeFirstResponder(nil)
+        return true
+    }
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard editing else { return }
+        editing = false
+        field.isEditable = false
+        field.isSelectable = false
+        field.drawsBackground = false
+        let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty { field.stringValue = layout_?.name ?? "" } else if name != layout_?.name { onRename(name) }
+        DispatchQueue.main.async { [weak self] in self?.window?.makeFirstResponder(nil) }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let box = CardView.thumb
+        let back = NSBezierPath(roundedRect: box.insetBy(dx: 1, dy: 1), xRadius: 9, yRadius: 9)
+        NSColor.labelColor.withAlphaComponent(hovering ? 0.12 : 0.06).setFill()
+        back.fill()
+        if hovering {
+            NSColor.controlAccentColor.setStroke()
+            back.lineWidth = 1.5
+            back.stroke()
+        }
+        guard let l = layout_ else {
+            let c = NSImage.SymbolConfiguration(pointSize: 22, weight: .regular).applying(.init(paletteColors: [hovering ? .controlAccentColor : .secondaryLabelColor]))
+            if let i = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?.withSymbolConfiguration(c) {
+                i.draw(in: NSRect(x: box.midX - i.size.width / 2, y: box.midY - i.size.height / 2, width: i.size.width, height: i.size.height),
+                       from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            }
+            return
+        }
+        // 把记下的几个屏幕按真实的相对位置缩进卡片里，再从最后面的窗口画到最前面的窗口
+        let screens = l.windows.map { $0.screen.frame }
+        let all = screens.reduce(CGRect.null) { $0.union($1) }
+        guard !all.isNull, all.width > 0, all.height > 0 else { return }
+        let room = box.insetBy(dx: 8, dy: 8), k = min(room.width / all.width, room.height / all.height)
+        func small(_ r: CGRect) -> NSRect {
+            NSRect(x: room.midX + (r.minX - all.midX) * k, y: room.midY + (r.minY - all.midY) * k, width: r.width * k, height: r.height * k)
+        }
+        for s in Set(screens.map { NSStringFromRect($0) }).map({ NSRectFromString($0) }) {
+            NSColor.labelColor.withAlphaComponent(0.12).setFill()
+            NSBezierPath(roundedRect: small(s), xRadius: 3, yRadius: 3).fill()
+        }
+        for w in l.windows.reversed() {
+            NSGraphicsContext.saveGraphicsState()
+            NSBezierPath(rect: small(w.screen.frame)).addClip()     // 伸到屏幕外面的部分不画
+            let r = small(w.frame)
+            let p = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
+            NSColor.controlBackgroundColor.setFill()
+            p.fill()
+            NSColor.labelColor.withAlphaComponent(0.35).setStroke()
+            p.lineWidth = 0.8
+            p.stroke()
+            let d = min(18, r.width * 0.7, r.height * 0.7)
+            icon(w.bundle).draw(in: NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d), from: .zero, operation: .sourceOver,
+                                fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            NSGraphicsContext.restoreGraphicsState()
+        }
+    }
+}
+
+final class FlippedView: NSView { override var isFlipped: Bool { true } }
+
+// MARK: - 面板
+
+// 弹出面板时不把 AlignMac 叫到最前面，正在用的程序还在最前面，所以"当前窗口"就是用户刚才用的窗口
+@MainActor
+final class Panel: NSPanel {
+    private let store: Store
+    private let restorer = Restorer()
+    private let content = FlippedView()
+    private var glass: NSView!
+    private var outside: Any?
+    var lastApp: NSRunningApplication?      // 最后用的、不是 AlignMac 的程序
+    private var trustTimer: Timer?
+
+    init(_ s: Store) {
+        store = s
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 376, height: 200), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .popUpMenu
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        isReleasedWhenClosed = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        if #available(macOS 26.0, *) {
+            let g = NSGlassEffectView()
+            g.cornerRadius = 20
+            g.contentView = content
+            glass = g
+        } else {
+            let v = NSVisualEffectView()
+            v.material = .popover
+            v.state = .active
+            v.wantsLayer = true
+            v.layer?.cornerRadius = 14
+            v.layer?.masksToBounds = true
+            v.addSubview(content)
+            glass = v
+        }
+        contentView = glass
+        setAccessibilityLabel("AlignMac")
+    }
+    override var canBecomeKey: Bool { true }
+
+    // 弹出来：below 是菜单栏图标的位置（左下角为原点），面板挂在它下面；没给就以鼠标为中心
+    func open(below: NSRect?) {
+        rebuild()
+        let mouse = NSEvent.mouseLocation
+        let at = below.map { NSPoint(x: $0.midX, y: $0.minY) } ?? mouse
+        let s = NSScreen.screens.first { NSMouseInRect(at, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
+        let v = s.visibleFrame.insetBy(dx: 8, dy: 8)
+        var top = below.map { $0.minY - 6 } ?? mouse.y + frame.height / 2
+        top = max(min(top, v.maxY), v.minY + frame.height)
+        let x = max(v.minX, min(at.x - frame.width / 2, v.maxX - frame.width))
+        setFrameOrigin(NSPoint(x: x, y: top - frame.height))
+        makeKeyAndOrderFront(nil)
+        // 点面板外面 → 收起
+        if outside == nil {
+            outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                MainActor.assumeIsolated { self?.dismiss() }
+            }
+        }
+        // 还没有辅助功能权限 → 每秒看一次，开关一打开就换成正常的面板
+        trustTimer?.invalidate()
+        if !AXIsProcessTrusted() {
+            trustTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] t in
+                MainActor.assumeIsolated {
+                    guard AXIsProcessTrusted() else { return }
+                    self?.trustTimer?.invalidate()
+                    self?.rebuild()
+                }
+            }
+        }
+    }
+
+    func dismiss() {
+        makeFirstResponder(nil)     // 正在改的名字先存下来
+        trustTimer?.invalidate()
+        if let o = outside { NSEvent.removeMonitor(o); outside = nil }
+        orderOut(nil)
+    }
+
+    override func cancelOperation(_ sender: Any?) { dismiss() }     // esc
+
+    // 菜单栏程序没有"编辑"菜单，改名时的 ⌘C ⌘V ⌘X ⌘A 要自己接；没在改名时 ⌘Z 撤销上一次的更新、删除、改名或保存
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .command else { return super.performKeyEquivalent(with: event) }
+        let text = firstResponder as? NSText
+        switch event.charactersIgnoringModifiers {
+        case "c" where text != nil: text?.copy(nil)
+        case "v" where text != nil: text?.paste(nil)
+        case "x" where text != nil: text?.cut(nil)
+        case "a" where text != nil: text?.selectAll(nil)
+        case "z" where text != nil: text?.undoManager?.undo()
+        case "z": store.undo(); rebuild()
+        default: return super.performKeyEquivalent(with: event)
+        }
+        return true
+    }
+
+    // 按现在的数据把面板里的东西重新摆一遍；左上角的位置不变。editID：摆完后让这个布局的名字直接进入改名状态
+    private func rebuild(editID: UUID? = nil) {
+        content.subviews.forEach { $0.removeFromSuperview() }
+        let pad: CGFloat = 14, width: CGFloat = 376
+        var y = pad
+
+        if !AXIsProcessTrusted() {
+            let t = NSTextField(wrappingLabelWithString: "AlignMac 要有“辅助功能”权限才能读取和移动窗口。点下面的按钮，在列表里打开 AlignMac 的开关。")
+            t.frame = NSRect(x: pad, y: y, width: width - pad * 2, height: 36)
+            let b = NSButton(title: "打开系统设置", target: self, action: #selector(openSettings))
+            b.bezelStyle = .rounded
+            b.sizeToFit()
+            b.setFrameOrigin(NSPoint(x: (width - b.frame.width) / 2, y: y + 46))
+            content.addSubview(t)
+            content.addSubview(b)
+            y += 46 + b.frame.height + 8
+            finish(width, y, gearY: nil)
+            return
+        }
+
+        // 布局卡片：一行 3 张，最后一张是"+"；超过 3 行时上下滚动
+        var cards: [CardView] = store.layouts.map { l in
+            let c = CardView(l, update: { [weak self] in self?.update(l.id) }, delete: { [weak self] in
+                self?.store.change { $0.removeAll { $0.id == l.id } }
+                self?.rebuild()
+            })
+            c.onClick = { [weak self] in
+                self?.dismiss()
+                self?.restorer.start(l)
+            }
+            c.onRename = { [weak self] name in
+                self?.store.change { list in if let i = list.firstIndex(where: { $0.id == l.id }) { list[i].name = name } }
+            }
+            return c
+        }
+        let plus = CardView(nil)
+        plus.onClick = { [weak self] in self?.save() }
+        cards.append(plus)
+        let grid = FlippedView()
+        for (i, c) in cards.enumerated() {
+            c.setFrameOrigin(NSPoint(x: CGFloat(i % 3) * (CardView.size.width + 3), y: CGFloat(i / 3) * (CardView.size.height + 8)))
+            grid.addSubview(c)
+        }
+        let rows = CGFloat((cards.count + 2) / 3), rowH = CardView.size.height + 8
+        grid.frame = NSRect(x: 0, y: 0, width: 348, height: rows * rowH - 8)
+        let scroll = NSScrollView(frame: NSRect(x: pad, y: y, width: 348, height: min(rows, 3.4) * rowH - 8))
+        scroll.drawsBackground = false
+        scroll.hasVerticalScroller = rows > 3
+        scroll.scrollerStyle = .overlay
+        scroll.documentView = grid
+        content.addSubview(scroll)
+        y = scroll.frame.maxY + 10
+
+        let line = NSBox(frame: NSRect(x: pad, y: y, width: width - pad * 2, height: 1))
+        line.boxType = .separator
+        content.addSubview(line)
+        y += 9
+
+        // 当前窗口：图标和标题，下面两排摆法
+        let app = current(), w = focusedWindow(app)
+        let gearY = y
+        if let app, let w {
+            let i = NSImageView(frame: NSRect(x: pad, y: y + 1, width: 20, height: 20))
+            i.image = app.icon
+            content.addSubview(i)
+            let t = NSTextField(labelWithString: w.title.isEmpty ? app.localizedName ?? "" : w.title)
+            t.font = .systemFont(ofSize: 12)
+            t.lineBreakMode = .byTruncatingTail
+            t.frame = NSRect(x: pad + 25, y: y + 3, width: width - pad * 2 - 25 - 30, height: 17)
+            content.addSubview(t)
+            y += 28
+            for row in Place.rows {
+                for (i, p) in row.enumerated() {
+                    let b = PlaceButton(p) { adjust(w, p) }
+                    b.setFrameOrigin(NSPoint(x: pad + 2 + CGFloat(i) * 43, y: y))
+                    content.addSubview(b)
+                }
+                y += 34
+            }
+        } else {
+            y += 24
+        }
+        finish(width, y, gearY: gearY)
+        if let id = editID, let i = store.layouts.firstIndex(where: { $0.id == id }) {
+            grid.scrollToVisible(cards[i].frame)
+            cards[i].edit()
+        }
+    }
+
+    private func finish(_ width: CGFloat, _ y: CGFloat, gearY: CGFloat?) {
+        if let gearY {
+            let g = IconButton("gearshape", "设置", size: 13) { [weak self] in self?.settings() }
+            g.setFrameOrigin(NSPoint(x: width - 14 - 22, y: gearY))
+            content.addSubview(g)
+        }
+        let size = NSSize(width: width, height: y + 10)
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - size.height, width: size.width, height: size.height), display: true)
+        glass.frame = NSRect(origin: .zero, size: size)
+        content.frame = glass.bounds
+        invalidateShadow()
+    }
+
+    private func current() -> NSRunningApplication? {
+        let f = NSWorkspace.shared.frontmostApplication
+        return f?.processIdentifier == getpid() ? lastApp : f
+    }
+
+    private func save() {
+        let ws = snapshot()
+        guard !ws.isEmpty else { NSSound.beep(); return }
+        let l = Layout(name: store.freshName(), windows: ws)
+        store.change { $0.append(l) }
+        rebuild(editID: l.id)
+    }
+
+    private func update(_ id: UUID) {
+        let ws = snapshot()
+        guard !ws.isEmpty else { NSSound.beep(); return }
+        store.change { list in if let i = list.firstIndex(where: { $0.id == id }) { list[i].windows = ws } }
+        rebuild()
+    }
+
+    private func settings() {
+        let m = NSMenu()
+        let login = NSMenuItem(title: "开机自动启动", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        m.addItem(login)
+        m.addItem(withTitle: "退出 AlignMac", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        m.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+    }
+
+    @objc private func toggleLogin() {
+        do {
+            if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() }
+        } catch { log("login item: \(error)") }
+    }
+
+    @objc private func openSettings() {
+        // 请求一次权限，AlignMac 才会出现在"辅助功能"的列表里
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(u) }
+    }
+}
+
+// MARK: - 启动
+
+@MainActor var hotKeyAction: () -> Void = {}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let store = Store()
+    private lazy var panel = Panel(store)
+    private var status: NSStatusItem?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "rectangle.3.group", accessibilityDescription: "AlignMac")
+        item.button?.target = self
+        item.button?.action = #selector(clickIcon)
+        item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+        status = item
+
+        panel.lastApp = NSWorkspace.shared.frontmostApplication.flatMap { $0.processIdentifier == getpid() ? nil : $0 }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            MainActor.assumeIsolated {
+                guard let self, let app, app.processIdentifier != getpid() else { return }
+                let changed = self.panel.lastApp?.processIdentifier != app.processIdentifier
+                self.panel.lastApp = app
+                if changed { self.panel.dismiss() }     // 切到了别的程序 → 面板收起
+            }
+        }
+        registerHotKey()
+        log("start trusted=\(AXIsProcessTrusted())")
+
+        // 开机时自动启动的 → 安静地待在菜单栏；用户自己打开的 → 弹出面板
+        let e = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = e?.eventID == kAEOpenApplication && e?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        if !atLogin { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { MainActor.assumeIsolated { self.panel.open(below: self.iconRect()) } } }
+    }
+
+    // 程序已经开着，又在"应用程序"里点了它 → 弹出面板
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        panel.open(below: nil)
+        return false
+    }
+
+    private func iconRect() -> NSRect? { status?.button?.window?.frame }
+
+    @objc private func clickIcon() {
+        if panel.isVisible { panel.dismiss() } else { panel.open(below: iconRect()) }
+    }
+
+    // ⌃⌥L：在鼠标的位置弹出面板，再按一次收起
+    private func registerHotKey() {
+        hotKeyAction = { [weak self] in
+            guard let self else { return }
+            if self.panel.isVisible { self.panel.dismiss() } else { self.panel.open(below: nil) }
+        }
+        var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in
+            DispatchQueue.main.async { MainActor.assumeIsolated { hotKeyAction() } }
+            return noErr
+        }, 1, &spec, nil, nil)
+        var ref: EventHotKeyRef?
+        let r = RegisterEventHotKey(UInt32(kVK_ANSI_L), UInt32(controlKey | optionKey), EventHotKeyID(signature: OSType(0x414C_474E), id: 1),
+                                    GetApplicationEventTarget(), 0, &ref)
+        if r != noErr { log("hot key not registered: \(r)") }
+    }
+}
+
+@main
+@MainActor
+enum Main {
+    static var delegate: AppDelegate?
+    static func main() {
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        let d = AppDelegate()
+        delegate = d
+        app.delegate = d
+        app.run()
+    }
+}

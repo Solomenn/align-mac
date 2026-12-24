@@ -1,0 +1,21 @@
+name: build
+
+# 只在这个文件改动时（或手动点运行）排队要一台 Mac；之后由 ci/serve.sh 一直盯着 main，改代码不会再排队
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  serve:
+    runs-on: macos-26
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/serve.sh
