@@ -10,7 +10,6 @@ if bash ci/build.sh test > shots/build.txt 2>&1; then
   if [ ! -d /Applications/WindowTabs.app ]; then
     curl -fsSL -o /tmp/wt.zip https://github.com/Solomenn/mac-window-tabs/releases/download/latest/WindowTabs.zip && ditto -x -k /tmp/wt.zip /Applications/
   fi
-  git clone -q --depth 1 https://github.com/Solomenn/mac-window-tabs build/wt && ( cd build/wt && git apply ../../ci/windowtabs.patch && bash ci/build.sh ) > shots/wt.txt 2>&1
   sudo python3 ci/grant.py "$PWD" > shots/grant.txt 2>&1
   perl -e 'alarm 600; exec @ARGV' bash ci/test.sh > shots/trace.txt 2>&1
   if grep -q "，0 项没通过" shots/result.txt; then

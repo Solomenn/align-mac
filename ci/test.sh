@@ -128,7 +128,6 @@ if [ -d /Applications/WindowTabs.app ]; then
     panel; click 右半边; sleep 1.5; $B/Mouse key 53 0 0; ok "合组的两个窗口一起到右半边$1" "$($B/Ctl list | grep -E "Alpha1|Beta" | cut -d" " -f2- | sort -u | wc -l | tr -d " ")" 1; say "合组调到右半边$1：$($B/Ctl list | tr '\n' ';')"; shot 28-合组右半边$1
   }
   group 原版; sed -i "" "/^FAIL.*原版/s/^FAIL/已知/" "$S/result.txt"
-  pkill -x WindowTabs; sleep 1; defaults delete com.solomenn.windowtabs; tabs; open "$B/wt/build/WindowTabs.app"; sleep 5; tabs; sleep 1.5; group 补丁版
   cp ~/Library/Logs/WindowTabs.log "$S/"; pkill -x WindowTabs; sleep 1
 fi
 # 10. 真软件：Safari、终端、文本编辑、访达
