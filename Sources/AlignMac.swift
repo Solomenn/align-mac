@@ -1078,6 +1078,10 @@ final class Panel: NSPanel {
     private var outside: Any?
     var lastApp: NSRunningApplication?      // 最后用的、不是 AlignMac 的程序
     private var trustTimer: Timer?
+    private var target: (window: Live, title: String)?  // 当前窗口；还没问到、或者最前面的程序没有窗口时是 nil
+    private var asked = false                   // 问到了没有
+    private var askCount = 0
+    private weak var titleLabel: NSTextField?
     var iconRect: () -> NSRect? = { nil }   // 菜单栏图标的位置
 
     init(_ s: Store) {
@@ -1111,8 +1115,12 @@ final class Panel: NSPanel {
     override var canBecomeKey: Bool { true }
 
     // 弹出来：below 是菜单栏图标的位置（左下角为原点），面板挂在它下面；没给就以鼠标为中心
+    //   面板马上出来，不等最前面的程序回答"当前窗口是哪个"（程序正卡着时要等一秒多）；回答到了再补上窗口的标题
     func open(below: NSRect?) {
+        target = nil
+        asked = false
         rebuild()
+        askTarget()
         let mouse = NSEvent.mouseLocation
         let at = below.map { NSPoint(x: $0.midX, y: $0.minY) } ?? mouse
         let s = NSScreen.screens.first { NSMouseInRect(at, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
@@ -1139,7 +1147,26 @@ final class Panel: NSPanel {
                 guard trusted(), let self else { return }
                 self.trustTimer?.invalidate()
                 self.trustTimer = nil
-                if self.isVisible { self.rebuild() } else { self.open(below: self.iconRect()) }
+                if self.isVisible { self.rebuild(); self.askTarget() } else { self.open(below: self.iconRect()) }
+            }
+        }
+    }
+
+    // 在后台问最前面的程序：当前窗口是哪个
+    private func askTarget() {
+        guard trusted(), let app = current() else { asked = true; return }
+        askCount += 1
+        let me = askCount
+        DispatchQueue.global(qos: .userInitiated).async {
+            let w = focusedWindow(app)
+            let title = w?.title ?? ""
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard me == self.askCount else { return }
+                    self.asked = true
+                    self.target = w.map { ($0, title) }
+                    if w == nil { if self.isVisible, !(self.firstResponder is NSText) { self.rebuild() } } else { self.titleLabel?.stringValue = title.isEmpty ? app.localizedName ?? "" : title }
+                }
             }
         }
     }
@@ -1254,13 +1281,14 @@ final class Panel: NSPanel {
         y += 9
 
         // 当前窗口：图标和标题，下面两排摆法
-        let app = current(), w = focusedWindow(app)
+        let app = current()
         let gearY = y
-        if let app, let w {
+        if let app, target != nil || !asked {
             let i = NSImageView(frame: NSRect(x: pad, y: y + 1, width: 20, height: 20))
             i.image = app.icon
             content.addSubview(i)
-            let t = NSTextField(labelWithString: w.title.isEmpty ? app.localizedName ?? "" : w.title)
+            let t = NSTextField(labelWithString: target.flatMap { $0.title.isEmpty ? nil : $0.title } ?? app.localizedName ?? "")
+            titleLabel = t
             t.font = .systemFont(ofSize: 12)
             t.lineBreakMode = .byTruncatingTail
             t.frame = NSRect(x: pad + 25, y: y + 3, width: width - pad * 2 - 25 - 30, height: 17)
@@ -1269,6 +1297,7 @@ final class Panel: NSPanel {
             for row in Place.rows {
                 for (i, p) in row.enumerated() {
                     let b = PlaceButton(p) { [weak self] in
+                        guard let w = self?.target?.window ?? focusedWindow(app) else { return }
                         if let f = axFrame(w.element), let old = saved(w, f) { self?.store.willMove([old]) }
                         adjust(w, p)
                     }

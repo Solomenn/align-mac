@@ -7,10 +7,11 @@ shot() { screencapture -x "$S/$1.png"; }
 say() { echo "$*" >> "$S/result.txt"; }
 ok() { if [ "$2" = "$3" ]; then say "PASS $1"; else say "FAIL $1：现在是「$2」，应该是「$3」"; shot "FAIL-$1"; fi; }
 find_() { $B/Ctl find "$1"; }
-click() { P=$(find_ "$1"); [ "$P" = none ] && { say "FAIL 找不到按钮「$1」"; shot "FAIL-找不到-$1"; $B/Ctl tree >> "$S/tree.txt"; return 1; }; $B/Mouse click $P; }
+# 找按钮最多等 5 秒：测试机很慢时面板出来得晚
+click() { for _ in 1 2 3 4 5 6 7 8 9 10; do P=$(find_ "$1"); [ "$P" = none ] || break; sleep 0.5; done; [ "$P" = none ] && { say "FAIL 找不到按钮「$1」"; shot "FAIL-找不到-$1"; $B/Ctl tree >> "$S/tree.txt"; return 1; }; $B/Mouse click $P; }
 hover() { $B/Mouse hover $(find_ "$1"); sleep 0.4; }
 opened() { [ "$(find_ 保存当前布局)" = none ] && echo no || echo yes; }
-panel() { $B/Mouse hover 600 420; $B/Mouse chord 37 0; sleep 0.8; }      # ⌃⌥L
+panel() { $B/Mouse hover 600 420; $B/Mouse chord 37 0; for _ in 1 2 3 4 5 6 7 8; do sleep 0.5; [ "$(opened)" = yes ] && break; done; sleep 0.3; }      # ⌃⌥L
 names() { python3 -c "
 import json;print(','.join(l['name'] for l in json.load(open('$J'))))"; }
 count() { python3 -c "
@@ -45,7 +46,7 @@ click AlignMac; sleep 0.8; ok "点菜单栏图标弹出" "$(opened)" yes; shot 0
 # 2. 摆好四个窗口，保存，直接打字改名
 $B/Mouse key 53 0 0
 for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done
-sleep 1.5; arrange; sleep 0.5; WANT=$($B/Ctl list); say "记下的窗口：$(echo "$WANT" | tr '\n' ';')"
+sleep 1.5; for i in 1 2 3; do T0=$(perl -MTime::HiRes=time -e "print time"); $B/Ctl find x > /dev/null; T1=$(perl -MTime::HiRes=time -e "print time"); $B/Ctl app com.solomenn.dummy.Alpha > /dev/null; T2=$(perl -MTime::HiRes=time -e "print time"); say "测试机快慢：问 AlignMac $(echo "$T1-$T0" | bc) 秒，问 Alpha $(echo "$T2-$T1" | bc) 秒"; done; arrange; sleep 0.5; WANT=$($B/Ctl list); say "记下的窗口：$(echo "$WANT" | tr '\n' ';')"
 panel; shot 04-面板; click 保存当前布局; sleep 0.8; shot 05-保存后改名
 $B/Mouse type 写代码; sleep 0.3; $B/Mouse key 36 0 0; sleep 0.5; shot 06-改好名
 ok "名字存下来了" "$(names)" 写代码; ok "记下四个窗口" "$(count 写代码)" 4
