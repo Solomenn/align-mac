@@ -102,11 +102,33 @@ $B/Mouse cmd 6 0; sleep 0.5; ok "⌘Z 撤销更新" "$(count 写代码)" 4
 P=($(find_ "恢复 写代码")); $B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; $B/Mouse key 53 0 0; sleep 0.4; ok "改名按 esc 不改" "$(names)" 写代码; ok "改名按 esc 面板还在" "$(opened)" yes
 $B/Mouse click ${P[0]} $((P[1]+39)); sleep 0.5; $B/Mouse type 看论文; sleep 0.2; shot 17-改名中; $B/Mouse click 1000 700; sleep 0.5; ok "点外面也存名字" "$(names)" 看论文
 panel; for i in 1 2 3; do click 保存当前布局; sleep 0.5; $B/Mouse key 36 0 0; sleep 0.4; done; ok "默认名字往下排" "$(names)" "看论文,布局 1,布局 2,布局 3"; shot 18-四个布局
-hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+42)) $((PT[1]-34)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
+hover "恢复 布局 2"; PT=($(find_ "恢复 布局 2")); $B/Mouse click $((PT[0]+46)) $((PT[1]+40)); sleep 0.5; ok "删除" "$(names)" "看论文,布局 1,布局 3"
 $B/Mouse cmd 6 0; sleep 0.4; ok "⌘Z 撤销删除" "$(names)" "看论文,布局 1,布局 2,布局 3"
 click 设置; sleep 0.8; shot 19-设置菜单; $B/Mouse key 53 0 0; sleep 0.4; $B/Mouse key 53 0 0
 $B/Mouse key 53 0 0; for i in 1 2 3 4 5 6 7; do panel; click 保存当前布局; sleep 0.5; $B/Mouse key 36 0 0; sleep 0.3; [ $i = 7 ] || $B/Mouse key 53 0 0; done; shot 20-十几个布局; ok "新布局滚到看得见" "$(names | tr ',' '\n' | wc -l | tr -d ' ')" 11
 $B/Mouse key 53 0 0
+# 7.5 撤销、点偏、少窗口、没有窗口、停一会儿出说明
+pkill -x AlignMac; pkill -x Delta; sleep 1; rm -f "$J"; defaults delete com.solomenn.alignmac
+$B/Ctl set "Alpha 1" 0 40 500 400; open /Applications/AlignMac.app; sleep 2.5; $B/Mouse key 53 0 0; sleep 0.4
+$B/Mouse fndown 0 0; sleep 0.8; shot 50-没有布局时按fn; $B/Mouse fnup 0 0; sleep 0.4
+arrange; save() { panel; click 保存当前布局; sleep 0.4; $B/Mouse type "$1"; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0; sleep 0.4; }
+save 写代码; W0=$($B/Ctl list); panel; click 左半边; sleep 1; ok "左半边挪了窗口" "$(same "$($B/Ctl list)" "$W0")" no
+$B/Mouse cmd 6 0; check "⌘Z 把窗口挪回去" "$W0" 1.2; ok "⌘Z 没有删布局" "$(names)" 写代码; ok "⌘Z 后面板还在" "$(opened)" yes; $B/Mouse key 53 0 0
+mess; $B/Ctl minimize Beta; sleep 1.2; W1=$($B/Ctl list); panel; click "恢复 写代码"; check "恢复" "$W0" 3
+panel; $B/Mouse cmd 6 0; check "⌘Z 把恢复布局前的窗口都挪回去" "$W1" 3; shot 51-撤销恢复后; ok "撤销恢复不动布局" "$(names)" 写代码
+panel; hover "恢复 写代码"; PT=($(find_ "恢复 写代码")); shot 52-鼠标在卡片上; sleep 1.5; shot 53-停在缩略图上; $B/Mouse hover $((PT[0]-30)) $((PT[1]+40)); sleep 2; shot 54-停在名字上; $B/Mouse hover $((PT[0]+46)) $((PT[1]+40)); sleep 2; shot 55-停在删除上
+$B/Mouse click $((PT[0]+20)) $((PT[1]+26)); check "按钮上面 3 像素点偏了，窗口不动" "$W1" 1.5; shot 56-点偏了; $B/Mouse key 53 0 0; $B/Mouse key 53 0 0
+panel; click "恢复 写代码"; sleep 3; $B/Ctl close "Alpha 2"; sleep 0.6; panel; click "恢复 写代码"; sleep 1.2; shot 57-少一个窗口; ok "提示少了哪个窗口" "$([ "$(find_ '没找到这些窗口：Alpha 2')" = none ] && echo no || echo yes)" yes
+sleep 4.5; ok "提示自己消失" "$(find_ '没找到这些窗口：Alpha 2')" none
+mess; $B/Ctl raise Beta; sleep 0.5; WB=$($B/Ctl list | grep Beta); $B/Mouse fndown 0 0; sleep 0.4; ( $B/Mouse glide 400 74 420 400 250 250 250 251 250 250 ) & sleep 2.3; $B/Mouse key 53 0 0; sleep 0.2; shot 58-拖到一半按esc; wait; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4
+ok "按 esc 后松手不进框" "$($B/Ctl list | grep Beta | cut -d' ' -f4-)" "$(echo "$WB" | cut -d' ' -f4-)"
+WB=$($B/Ctl list | grep Beta); read -r _ X Y _ <<< "$WB"; $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse glide $((X+300)) $((Y+14)) 300 380 250 250; sleep 1.2; $B/Mouse fnup 0 0; sleep 0.4; ok "fn 拖进框" "$(same "$($B/Ctl list | grep Beta)" "Beta 0 40 500 400")" yes
+panel; $B/Mouse cmd 6 0; sleep 1.2; ok "⌘Z 撤销 fn 拖窗口" "$(same "$($B/Ctl list | grep Beta)" "$WB")" yes; $B/Mouse key 53 0 0
+for a in Alpha Beta Gamma; do pkill -x $a; done; sleep 1.5; panel; click 保存当前布局; sleep 0.5; shot 59-没有窗口时点加号; ok "没有窗口时说明原因" "$([ "$(find_ 没有窗口可以保存)" = none ] && echo no || echo yes)" yes; ok "没有窗口时没存" "$(names)" 写代码; $B/Mouse key 53 0 0
+# 用户在系统设置里打开开关 → 面板自己回来
+pkill -x AlignMac; sleep 1; rm -f /tmp/am-trust; open --env ALIGNMAC_TEST_TRUST=/tmp/am-trust /Applications/AlignMac.app; sleep 2.5; ok "没权限时显示按钮" "$([ "$(find_ 打开系统设置)" = none ] && echo no || echo yes)" yes
+$B/Mouse click 300 500; sleep 0.8; ok "点别处面板收起" "$(find_ 打开系统设置)" none; touch /tmp/am-trust; sleep 2; ok "打开开关后面板自己回来" "$(opened)" yes; shot 60-打开开关后
+pkill -x AlignMac; sleep 1; rm -f "$J"; for a in Alpha Beta Gamma; do open $B/$a.app; sleep 1.5; done; arrange; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0; save 看论文; open $B/Delta.app; sleep 2; panel; click 右下角; sleep 0.8; $B/Mouse key 53 0 0; WANT2=$($B/Ctl list)
 # 8. 退出再打开还记得；深色模式
 pkill -x AlignMac; sleep 1; osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to true'; open /Applications/AlignMac.app; sleep 2.5; shot 21-深色模式; ok "重开后布局还在" "$(names | cut -d, -f1)" 看论文; click "恢复 看论文"; check "重开 AlignMac 后恢复" "$(echo "$WANT"; echo "$WANT2" | grep Delta)" 2.5; shot 22-深色恢复后
 osascript -e 'tell app "System Events" to tell appearance preferences to set dark mode to false'
@@ -123,7 +145,6 @@ $B/Mouse fndown 0 0; sleep 0.4; $B/Mouse key 123 0 0; sleep 0.4; shot 43-fn加�
 # 9. 和 WindowTabs 一起用：先不分组；再把 Beta 的标签拖到 Alpha 1 的标签上合成一组
 tabs() { $B/Ctl set "Alpha 1" 0 100 480 350; $B/Ctl set "Alpha 2" 520 70 480 220; $B/Ctl set Beta 520 350 480 300; $B/Ctl set Gamma 60 130 700 500
   for w in Gamma "Alpha 2" Beta "Alpha 1"; do $B/Ctl raise "$w"; sleep 0.5; done; }
-save() { panel; click 保存当前布局; sleep 0.4; $B/Mouse type "$1"; $B/Mouse key 36 0 0; sleep 0.4; $B/Mouse key 53 0 0; sleep 0.4; }
 if [ -d /Applications/WindowTabs.app ]; then
   pkill -x AlignMac; sleep 1; rm -f "$J"; open /Applications/AlignMac.app; sleep 2; $B/Mouse key 53 0 0
   defaults delete com.solomenn.windowtabs; open /Applications/WindowTabs.app; sleep 5; tabs; sleep 1.5; W=$($B/Ctl list); shot 23-WindowTabs
