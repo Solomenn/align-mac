@@ -367,8 +367,9 @@ enum Motion {
 
     // 带一点弹性的动画：图层的 key 这个属性从 from 变到 to
     static func spring(_ key: String, from: Any?, to: Any?, seconds: Double = 0.35) -> CASpringAnimation {
-        let a = CASpringAnimation(perceptualDuration: seconds, bounce: 0.18)
-        a.keyPath = key
+        let a = CASpringAnimation(keyPath: key)
+        a.stiffness = pow(2 * .pi / seconds, 2)
+        a.damping = 4 * .pi * (1 - 0.18) / seconds      // 0.18 是弹多少：0 完全不弹，1 一直弹
         a.fromValue = from
         a.toValue = to
         a.duration = a.settlingDuration
